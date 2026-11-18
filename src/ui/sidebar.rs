@@ -2,13 +2,15 @@ use crate::models::{PlaybackState, SpeechSettings, SystemVoice, VoiceProvider};
 use crate::theme::Palette;
 use crate::theme::adapter::hex;
 use crate::ui::app::WinTtsApp;
-use crate::ui::voice_selector::render_voice_trigger;
+use crate::ui::voice_selector::{filter_system_voices, render_voice_trigger};
 use crate::ui::widgets::{base_button, danger_button, pill, primary_button, section_label};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::scroll::ScrollableElement;
 use gpui_kit::component::slider::{Slider, SliderState};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use std::cell::Cell;
+use std::rc::Rc;
 
 pub struct SidebarParams<'a> {
     pub voices: &'a [SystemVoice],
@@ -18,54 +20,11 @@ pub struct SidebarParams<'a> {
     pub piper_active: bool,
     pub system_voice_languages: &'a [String],
     pub open_dropdown: Option<VoiceProvider>,
+    pub system_trigger_bounds: &'a Rc<Cell<Option<Bounds<Pixels>>>>,
+    pub piper_trigger_bounds: &'a Rc<Cell<Option<Bounds<Pixels>>>>,
     pub volume_slider: &'a Entity<SliderState>,
     pub rate_slider: &'a Entity<SliderState>,
     pub pitch_slider: &'a Entity<SliderState>,
-}
-
-pub fn filter_system_voices(voices: &[SystemVoice], languages: &[String]) -> Vec<SystemVoice> {
-    let raw: Vec<SystemVoice> = voices
-        .iter()
-        .filter(|v| v.provider == VoiceProvider::System)
-        .cloned()
-        .collect();
-    if languages.is_empty() || languages.iter().any(|l| l == "all") {
-        return raw;
-    }
-    let filtered: Vec<SystemVoice> = raw
-        .iter()
-        .filter(|v| {
-            let culture = v.culture.to_lowercase();
-            let name = v.name.to_lowercase();
-            languages.iter().any(|lang| {
-                let l = lang.to_lowercase();
-                culture.starts_with(&l)
-                    || culture.contains(&format!("-{l}"))
-                    || culture.contains(&format!("_{l}"))
-                    || (l == "en"
-                        && (name.contains("english")
-                            || name.contains("inglés")
-                            || name.contains("david")
-                            || name.contains("zira")
-                            || name.contains("mark")))
-                    || (l == "es"
-                        && (name.contains("spanish")
-                            || name.contains("español")
-                            || name.contains("helena")
-                            || name.contains("sabina")
-                            || name.contains("pablo")
-                            || name.contains("raul")))
-                    || (l == "fr" && (name.contains("french") || name.contains("français")))
-                    || (l == "de" && (name.contains("german") || name.contains("deutsch")))
-                    || (l == "it" && (name.contains("italian") || name.contains("italiano")))
-                    || (l == "pt" && (name.contains("portuguese") || name.contains("português")))
-                    || (l == "ja" && (name.contains("japanese") || name.contains("japonés")))
-                    || (l == "zh" && (name.contains("chinese") || name.contains("chino")))
-            })
-        })
-        .cloned()
-        .collect();
-    if filtered.is_empty() { raw } else { filtered }
 }
 
 pub fn render_sidebar(
@@ -106,7 +65,10 @@ pub fn render_sidebar(
         .bg(hex(p.surface))
         .border_1()
         .border_color(hex(p.border_subtle))
-        .p_5()
+        .pl_5()
+        .pt_5()
+        .pb_5()
+        .pr_1()
         .flex()
         .flex_col()
         .overflow_hidden()
@@ -115,14 +77,12 @@ pub fn render_sidebar(
                 .id("sidebar-scroll")
                 .flex()
                 .flex_col()
+                .gap_3()
                 .flex_1()
                 .min_h_0()
                 .w_full()
-                .pr_2()
+                .pr_4()
                 .overflow_y_scrollbar()
-                .flex()
-                .flex_col()
-                .gap_3()
                 .child(
                     div()
                         .text_size(px(20.0))
@@ -148,6 +108,8 @@ pub fn render_sidebar(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(34.0))
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -162,6 +124,8 @@ pub fn render_sidebar(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(34.0))
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -231,6 +195,7 @@ pub fn render_sidebar(
                             params.playback_state == PlaybackState::Stopping,
                             "Seleccionar voz del sistema…",
                             params.open_dropdown == Some(VoiceProvider::System),
+                            params.system_trigger_bounds,
                             p,
                             cx,
                         )),
@@ -265,6 +230,7 @@ pub fn render_sidebar(
                                 params.playback_state == PlaybackState::Stopping,
                                 "Seleccionar voz neuronal…",
                                 params.open_dropdown == Some(VoiceProvider::Piper),
+                                params.piper_trigger_bounds,
                                 p,
                                 cx,
                             )),
@@ -328,6 +294,8 @@ pub fn render_sidebar(
                                         params.is_exporting,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(42.0))
                                     .when(!params.is_exporting, |d| {
@@ -344,6 +312,8 @@ pub fn render_sidebar(
                                         params.is_exporting,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(42.0))
                                     .when(!params.is_exporting, |d| {

@@ -42,6 +42,7 @@ pub fn render_about_modal(
                 .bg(hex(p.surface_raised))
                 .border_1()
                 .border_color(hex(p.border_subtle))
+                .overflow_hidden()
                 .p_6()
                 .flex()
                 .flex_col()
@@ -160,9 +161,11 @@ pub fn render_about_modal(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(38.0))
-                                    .text_size(px(13.5))
+                                    .text_size(px(13.0))
                                     .on_click(|_, _, _| open_external_url(DONATIONS_URL)),
                                 )
                                 .child(
@@ -173,6 +176,8 @@ pub fn render_about_modal(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
                                     .h(px(38.0))
                                     .on_click(|_, _, _| open_external_url(COFFEE_URL)),
@@ -191,8 +196,10 @@ pub fn render_about_modal(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
-                                    .h(px(36.0))
+                                    .h(px(38.0))
                                     .on_click(|_, _, _| open_external_url(GITHUB_URL)),
                                 )
                                 .child(
@@ -203,8 +210,10 @@ pub fn render_about_modal(
                                         false,
                                         p,
                                     )
+                                    .w_0()
+                                    .min_w_0()
                                     .flex_1()
-                                    .h(px(36.0))
+                                    .h(px(38.0))
                                     .on_click(|_, _, _| open_external_url(ISSUES_URL)),
                                 ),
                         ),

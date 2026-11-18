@@ -19,6 +19,8 @@ use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::slider::SliderState;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 actions!(
@@ -61,6 +63,8 @@ pub struct WinTtsApp {
     pub is_dragging_file: bool,
     pub is_about_open: bool,
     pub open_voice_dropdown: Option<VoiceProvider>,
+    pub system_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    pub piper_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     pub settings_modal: SettingsModalState,
     pub editor_state: Entity<TextareaState>,
     pub voice_search_input: Entity<InputState>,
@@ -128,6 +132,8 @@ impl WinTtsApp {
             is_dragging_file: false,
             is_about_open: false,
             open_voice_dropdown: None,
+            system_trigger_bounds: Rc::new(Cell::new(None)),
+            piper_trigger_bounds: Rc::new(Cell::new(None)),
             settings_modal,
             editor_state: controls.editor_state,
             voice_search_input: controls.voice_search_input,
@@ -287,6 +293,8 @@ impl Render for WinTtsApp {
                             piper_active: self.piper_engine_ready,
                             system_voice_languages: &self.app_settings.system_voice_languages,
                             open_dropdown: self.open_voice_dropdown,
+                            system_trigger_bounds: &self.system_trigger_bounds,
+                            piper_trigger_bounds: &self.piper_trigger_bounds,
                             volume_slider: &self.volume_slider,
                             rate_slider: &self.rate_slider,
                             pitch_slider: &self.pitch_slider,
@@ -316,12 +324,16 @@ impl Render for WinTtsApp {
             ))
             .when_some(self.open_voice_dropdown, |root, provider| {
                 let filtered_voices = if provider == VoiceProvider::System {
-                    crate::ui::sidebar::filter_system_voices(
+                    crate::ui::voice_selector::filter_system_voices(
                         &self.voices,
                         &self.app_settings.system_voice_languages,
                     )
                 } else {
                     self.voices.clone()
+                };
+                let trigger_bounds = match provider {
+                    VoiceProvider::System => self.system_trigger_bounds.get(),
+                    VoiceProvider::Piper => self.piper_trigger_bounds.get(),
                 };
                 root.child(render_voice_dropdown_overlay(
                     provider,
@@ -329,6 +341,8 @@ impl Render for WinTtsApp {
                     self.speech_settings.voice_name.as_deref(),
                     &self.voice_search_input,
                     &search_query,
+                    trigger_bounds,
+                    window.viewport_size().height,
                     p,
                     cx,
                 ))

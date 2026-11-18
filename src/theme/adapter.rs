@@ -46,37 +46,36 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         radius.lg = px(12.0);
         radius.xl = px(16.0);
 
-        let thumb = hexa(palette.secondary_foreground, if palette.dark { 0.38 } else { 0.30 });
+        let thumb = hexa(palette.secondary_foreground, if palette.dark { 0.34 } else { 0.28 });
         let thumb_hover = hexa(palette.accent_foreground, 0.72);
         let thumb_active = hex(palette.accent);
-        let track_hover = hexa(palette.surface_hover, 0.35);
         theme.scrollbar = gpui_kit::base::ScrollbarTheme::new()
             .with_mode(gpui_kit::base::ScrollbarMode::Always)
             .with_styles(
                 gpui_kit::base::ScrollbarStyles::default()
-                    .track(|style| style.bg(gpui_kit::transparent_black()).width(px(12.0)))
-                    .track_hover(|style| style.bg(track_hover).width(px(12.0)))
-                    .track_active(|style| style.bg(track_hover).width(px(12.0)))
+                    .track(|style| style.bg(gpui_kit::transparent_black()).width(px(10.0)))
+                    .track_hover(|style| style.bg(gpui_kit::transparent_black()).width(px(10.0)))
+                    .track_active(|style| style.bg(gpui_kit::transparent_black()).width(px(10.0)))
                     .thumb(|style| {
                         style
                             .bg(thumb)
-                            .width(px(6.0))
-                            .inset(px(3.0))
-                            .radius(px(4.0))
+                            .width(px(5.0))
+                            .inset(px(2.5))
+                            .radius(px(999.0))
                     })
                     .thumb_hover(|style| {
                         style
                             .bg(thumb_hover)
-                            .width(px(7.0))
-                            .inset(px(2.5))
-                            .radius(px(4.0))
+                            .width(px(6.0))
+                            .inset(px(2.0))
+                            .radius(px(999.0))
                     })
                     .thumb_active(|style| {
                         style
                             .bg(thumb_active)
-                            .width(px(8.0))
-                            .inset(px(2.0))
-                            .radius(px(4.0))
+                            .width(px(6.5))
+                            .inset(px(1.75))
+                            .radius(px(999.0))
                     }),
             );
     }
