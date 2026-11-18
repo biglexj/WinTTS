@@ -108,6 +108,7 @@ pub fn render_settings_modal(
                 .id("settings-card")
                 .w(px(860.0))
                 .max_w_full()
+                .h(px(640.0))
                 .max_h(relative(0.92))
                 .rounded(px(16.0))
                 .bg(hex(p.surface_raised))
@@ -218,10 +219,14 @@ pub fn render_settings_modal(
                 )
                 .child(
                     div()
+                        .id("settings-body-scroll")
+                        .flex()
+                        .flex_col()
                         .flex_1()
                         .min_h_0()
-                        .overflow_y_scrollbar()
+                        .w_full()
                         .p_6()
+                        .overflow_y_scrollbar()
                         .child(match active_tab {
                             SettingsTab::Preferences => {
                                 preferences_tab::render_preferences_tab(app, p, cx).into_any_element()

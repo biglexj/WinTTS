@@ -45,9 +45,43 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         radius.md = px(8.0);
         radius.lg = px(12.0);
         radius.xl = px(16.0);
+
+        let thumb = hexa(palette.secondary_foreground, if palette.dark { 0.38 } else { 0.30 });
+        let thumb_hover = hexa(palette.accent_foreground, 0.72);
+        let thumb_active = hex(palette.accent);
+        let track_hover = hexa(palette.surface_hover, 0.35);
+        theme.scrollbar = gpui_kit::base::ScrollbarTheme::new()
+            .with_mode(gpui_kit::base::ScrollbarMode::Always)
+            .with_styles(
+                gpui_kit::base::ScrollbarStyles::default()
+                    .track(|style| style.bg(gpui_kit::transparent_black()).width(px(12.0)))
+                    .track_hover(|style| style.bg(track_hover).width(px(12.0)))
+                    .track_active(|style| style.bg(track_hover).width(px(12.0)))
+                    .thumb(|style| {
+                        style
+                            .bg(thumb)
+                            .width(px(6.0))
+                            .inset(px(3.0))
+                            .radius(px(4.0))
+                    })
+                    .thumb_hover(|style| {
+                        style
+                            .bg(thumb_hover)
+                            .width(px(7.0))
+                            .inset(px(2.5))
+                            .radius(px(4.0))
+                    })
+                    .thumb_active(|style| {
+                        style
+                            .bg(thumb_active)
+                            .width(px(8.0))
+                            .inset(px(2.0))
+                            .radius(px(4.0))
+                    }),
+            );
     }
     {
-        use gpui_kit::component::{Theme as ComponentTheme, ThemeMode};
+        use gpui_kit::component::{Theme as ComponentTheme, ThemeMode, scroll::ScrollbarMode};
         let tokens = gpui_kit::base::Theme::global(cx).tokens;
         let theme = ComponentTheme::global_mut(cx);
         theme.mode = if palette.dark {
@@ -61,5 +95,18 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         theme.slider_thumb = hex(palette.accent);
         theme.title_bar = hex(palette.background);
         theme.title_bar_border = hex(palette.border_subtle);
+        theme.secondary_hover = hex(palette.surface_hover);
+        theme.secondary_active = hex(palette.surface_raised_hover);
+        theme.danger_active = hexa(palette.danger, 0.85);
+        theme.danger_foreground = hex(0xFFFFFF);
+
+        let thumb = hexa(palette.secondary_foreground, if palette.dark { 0.38 } else { 0.30 });
+        let thumb_hover = hexa(palette.accent_foreground, 0.72);
+        theme.scrollbar = gpui_kit::transparent_black();
+        theme.scrollbar_thumb = thumb;
+        theme.scrollbar_thumb_hover = thumb_hover;
+        theme.tokens.scrollbar_thumb = thumb.into();
+        theme.tokens.scrollbar_thumb_hover = thumb_hover.into();
+        theme.scrollbar_mode = ScrollbarMode::Always;
     }
 }

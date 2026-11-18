@@ -107,12 +107,14 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
         )
         .child(
             div()
-                .max_h(px(260.0))
-                .overflow_y_scrollbar()
-                .pr_1()
+                .id("piper-catalog-scroll")
                 .flex()
                 .flex_col()
                 .gap_2()
+                .w_full()
+                .h(px(if filtered_models.is_empty() { 72.0 } else { 260.0 }))
+                .pr_2()
+                .overflow_y_scrollbar()
                 .children(filtered_models.into_iter().enumerate().map(|(idx, model)| {
                     let is_installed = installed_ids.contains(model.id);
                     let dl = app

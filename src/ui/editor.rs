@@ -178,13 +178,20 @@ pub fn render_editor(
                 .bg(hex(p.background))
                 .border_1()
                 .border_color(hex(p.border_subtle))
+                .flex()
+                .flex_col()
                 .overflow_hidden()
                 .when(params.is_preview, |d| {
                     d.child(
                         div()
-                            .size_full()
-                            .overflow_y_scrollbar()
+                            .id("editor-preview-scroll")
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_h_0()
+                            .w_full()
                             .p_4()
+                            .overflow_y_scrollbar()
                             .child(render_markdown_preview(
                                 params.markdown,
                                 params.skipped_ranges,
@@ -195,8 +202,13 @@ pub fn render_editor(
                 .when(!params.is_preview, |d| {
                     d.child(
                         div()
-                            .size_full()
+                            .flex_1()
+                            .min_h_0()
+                            .w_full()
                             .p_3()
+                            .flex()
+                            .flex_col()
+                            .overflow_hidden()
                             .child(
                                 Textarea::new(params.editor_state)
                                     .h(relative(1.0))

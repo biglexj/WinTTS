@@ -21,7 +21,8 @@ pub fn render_markdown_preview(
 ) -> Div {
     if markdown.trim().is_empty() {
         return div()
-            .size_full()
+            .w_full()
+            .py_16()
             .flex()
             .items_center()
             .justify_center()

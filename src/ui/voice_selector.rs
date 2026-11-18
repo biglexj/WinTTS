@@ -187,15 +187,21 @@ pub fn render_voice_dropdown_overlay(
                             ),
                         ),
                 )
-                .child(
+                .child({
+                    let list_h = if filtered.is_empty() {
+                        110.0
+                    } else {
+                        ((filtered.len() as f32) * 48.0).min(240.0)
+                    };
                     div()
-                        .flex_1()
-                        .min_h_0()
-                        .max_h(px(260.0))
-                        .overflow_y_scrollbar()
+                        .id("voice-dropdown-scroll")
                         .flex()
                         .flex_col()
                         .gap_1()
+                        .w_full()
+                        .h(px(list_h))
+                        .pr_2()
+                        .overflow_y_scrollbar()
                         .when(filtered.is_empty(), |d| {
                             d.child(
                                 div()
@@ -283,7 +289,7 @@ pub fn render_voice_dropdown_overlay(
                                 .when(is_selected, |d| {
                                     d.child(icon(IconName::Check, accent_row, 14.0))
                                 })
-                        })),
-                ),
+                        }))
+                }),
         )
 }

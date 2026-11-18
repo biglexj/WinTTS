@@ -216,7 +216,7 @@ impl WinTtsApp {
 }
 
 impl Render for WinTtsApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = self.current_palette();
         let search_query = self.voice_search_input.read(cx).value().to_string();
 
@@ -258,7 +258,14 @@ impl Render for WinTtsApp {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .child(render_title_bar(&self.app_icon, p, cx))
+            .child(render_title_bar(
+                &self.app_icon,
+                self.settings_modal.is_open,
+                self.is_about_open,
+                p,
+                window,
+                cx,
+            ))
             .child(
                 div()
                     .flex_1()
