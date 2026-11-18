@@ -22,6 +22,7 @@ pub struct SidebarParams<'a> {
     pub open_dropdown: Option<VoiceProvider>,
     pub system_trigger_bounds: &'a Rc<Cell<Option<Bounds<Pixels>>>>,
     pub piper_trigger_bounds: &'a Rc<Cell<Option<Bounds<Pixels>>>>,
+    pub viewport_height: Pixels,
     pub volume_slider: &'a Entity<SliderState>,
     pub rate_slider: &'a Entity<SliderState>,
     pub pitch_slider: &'a Entity<SliderState>,
@@ -255,75 +256,60 @@ pub fn render_sidebar(
                     p,
                 ))
                 .child(div().h(px(1.0)).w_full().my_1().bg(hex(p.border_subtle)))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_2p5()
-                        .child(
-                            primary_button("btn-play-pause", play_label, Some(play_icon), play_disabled, p)
-                                .h(px(48.0))
-                                .w_full()
-                                .text_size(px(15.0))
-                                .when(!play_disabled, |d| {
-                                    d.on_click(cx.listener(|this, _, _, cx| {
-                                        this.toggle_play_pause(cx);
-                                    }))
-                                }),
-                        )
-                        .child(
-                            danger_button("btn-stop", "Detener", Some(IconName::Square), stop_disabled, p)
-                                .h(px(44.0))
-                                .w_full()
-                                .when(!stop_disabled, |d| {
-                                    d.on_click(cx.listener(|this, _, _, cx| {
-                                        this.stop_playback(cx);
-                                    }))
-                                }),
-                        )
-                        .child(
+                .child({
+                    let compact_threshold = if params.piper_active { px(900.0) } else { px(820.0) };
+                    let compact = params.viewport_height <= compact_threshold;
+                    let play_btn = primary_button("btn-play-pause", play_label, Some(play_icon), play_disabled, p)
+                        .when(!play_disabled, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.toggle_play_pause(cx)))
+                        });
+                    let stop_btn = danger_button("btn-stop", "Detener", Some(IconName::Square), stop_disabled, p)
+                        .when(!stop_disabled, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.stop_playback(cx)))
+                        });
+                    let export_h = if compact { px(38.0) } else { px(42.0) };
+                    let col = div().flex().flex_col().gap_2p5();
+                    let col = if compact {
+                        col.child(
                             div()
                                 .flex()
                                 .flex_row()
                                 .gap_2()
-                                .child(
-                                    base_button(
-                                        "btn-export-wav",
-                                        "WAV",
-                                        Some(IconName::Download),
-                                        params.is_exporting,
-                                        p,
-                                    )
+                                .child(play_btn.w_0().min_w_0().flex_1().h(px(40.0)).px_2().gap_1p5().text_size(px(13.0)))
+                                .child(stop_btn.w_0().min_w_0().flex_1().h(px(40.0)).px_2().gap_1p5().text_size(px(13.0))),
+                        )
+                    } else {
+                        col.child(play_btn.h(px(48.0)).w_full().text_size(px(15.0)))
+                            .child(stop_btn.h(px(44.0)).w_full())
+                    };
+
+                    col.child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .gap_2()
+                            .child(
+                                base_button("btn-export-wav", "WAV", Some(IconName::Download), params.is_exporting, p)
                                     .w_0()
                                     .min_w_0()
                                     .flex_1()
-                                    .h(px(42.0))
+                                    .h(export_h)
                                     .when(!params.is_exporting, |d| {
-                                        d.on_click(cx.listener(|this, _, _, cx| {
-                                            this.export_audio("wav", cx);
-                                        }))
+                                        d.on_click(cx.listener(|this, _, _, cx| this.export_audio("wav", cx)))
                                     }),
-                                )
-                                .child(
-                                    base_button(
-                                        "btn-export-mp3",
-                                        "MP3",
-                                        Some(IconName::Download),
-                                        params.is_exporting,
-                                        p,
-                                    )
+                            )
+                            .child(
+                                base_button("btn-export-mp3", "MP3", Some(IconName::Download), params.is_exporting, p)
                                     .w_0()
                                     .min_w_0()
                                     .flex_1()
-                                    .h(px(42.0))
+                                    .h(export_h)
                                     .when(!params.is_exporting, |d| {
-                                        d.on_click(cx.listener(|this, _, _, cx| {
-                                            this.export_audio("mp3", cx);
-                                        }))
+                                        d.on_click(cx.listener(|this, _, _, cx| this.export_audio("mp3", cx)))
                                     }),
-                                ),
-                        ),
-                ),
+                            ),
+                    )
+                }),
         )
 }
 

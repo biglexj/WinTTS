@@ -295,6 +295,7 @@ impl Render for WinTtsApp {
                             open_dropdown: self.open_voice_dropdown,
                             system_trigger_bounds: &self.system_trigger_bounds,
                             piper_trigger_bounds: &self.piper_trigger_bounds,
+                            viewport_height: window.viewport_size().height,
                             volume_slider: &self.volume_slider,
                             rate_slider: &self.rate_slider,
                             pitch_slider: &self.pitch_slider,
