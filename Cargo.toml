@@ -1,0 +1,61 @@
+[package]
+name = "wintts"
+version = "2.0.0"
+edition = "2024"
+description = "WinTTS — Local Speech & Neural Reader"
+authors = ["biglexj"]
+license = "MIT"
+
+[lib]
+name = "wintts_lib"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wintts"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit = "0.9.1"
+cpal = "=0.16.0"
+hound = "3.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+regex = "1.10"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = "0.3"
+zip = { version = "9.1.2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+    "Media_SpeechSynthesis",
+    "Media_Core",
+    "Media_Transcoding",
+    "Media_MediaProperties",
+    "Storage",
+    "Storage_Search",
+    "Storage_Streams",
+    "Foundation",
+    "Foundation_Collections",
+    "Win32_Foundation",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3.0"
+
+# En el toolchain `stable-x86_64-pc-windows-gnullvm` la generacion de
+# informacion de depuracion desborda la pila del hilo principal de rustc al
+# compilar crates grandes como `windows` o `icu_properties`.
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+debug = 0
+
+[profile.release]
+strip = true

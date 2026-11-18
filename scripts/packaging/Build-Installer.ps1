@@ -53,9 +53,9 @@ $packagingDir = Join-Path $projectRoot "packaging\windows"
 $setupIss = Join-Path $packagingDir "setup.iss"
 $versionIss = Join-Path $packagingDir "version.iss"
 $identityIss = Join-Path $packagingDir "identity.iss"
-$tauriConf = Join-Path $projectRoot "src-tauri\tauri.conf.json"
-$targetRelease = Join-Path $projectRoot "src-tauri\target\release"
-$stagingDir = Join-Path $projectRoot "src-tauri\target\inno-stage"
+$cargoToml = Join-Path $projectRoot "Cargo.toml"
+$targetRelease = Join-Path $projectRoot "target\release"
+$stagingDir = Join-Path $projectRoot "target\inno-stage"
 $releaseDir = Join-Path $projectRoot "release"
 $wingetInstallerManifest = Join-Path $projectRoot "packaging\winget\biglexj.WinTTS.installer.yaml"
 
@@ -215,13 +215,10 @@ function Assert-BinaryFresh {
     $exeItem = Get-Item -LiteralPath $Exe
     $newest = Get-NewestWriteTime -Paths @(
         (Join-Path $AppRoot 'src'),
-        (Join-Path $AppRoot 'src-tauri\src'),
-        (Join-Path $AppRoot 'dist'),
-        (Join-Path $AppRoot 'src-tauri\Cargo.toml'),
-        (Join-Path $AppRoot 'src-tauri\tauri.conf.json'),
-        (Join-Path $AppRoot 'src-tauri\build.rs'),
-        (Join-Path $AppRoot 'src-tauri\capabilities'),
-        (Join-Path $AppRoot 'package.json')
+        (Join-Path $AppRoot 'assets'),
+        (Join-Path $AppRoot 'Cargo.toml'),
+        (Join-Path $AppRoot 'build.rs'),
+        (Join-Path $AppRoot 'app.rc')
     )
     if (-not $newest.Time) { return }
     if ($exeItem.LastWriteTime -ge $newest.Time) {
@@ -279,22 +276,18 @@ Assert-Versioned @(
 )
 
 # ---------------------------------------------------------------------------
-# 2. Version real (fuente de verdad: tauri.conf.json).
+# 2. Version real (fuente de verdad: Cargo.toml).
 # ---------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $tauriConf)) {
-    throw "No se encontro la configuracion de Tauri: $tauriConf"
+if (-not (Test-Path -LiteralPath $cargoToml)) {
+    throw "No se encontro Cargo.toml: $cargoToml"
 }
-$tauri = Get-Content -LiteralPath $tauriConf -Raw | ConvertFrom-Json
-$appVersion = if ($Version) { $Version } else { [string]$tauri.version }
+$cargoContent = Get-Content -LiteralPath $cargoToml -Raw
+$versionMatch = [regex]::Match($cargoContent, '(?ms)\[package\].*?version\s*=\s*"([^"]+)"')
+$appVersion = if ($Version) { $Version } elseif ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { "" }
 if ([string]::IsNullOrWhiteSpace($appVersion)) {
     throw "No se pudo determinar la version de la aplicacion."
 }
 Write-Step "Version de la aplicacion: $appVersion"
-
-$pkg = Get-Content -LiteralPath (Join-Path $projectRoot "package.json") -Raw | ConvertFrom-Json
-if ([string]$pkg.version -ne $appVersion) {
-    Write-Warning "package.json declara '$($pkg.version)' y tauri.conf.json '$appVersion'."
-}
 
 # ---------------------------------------------------------------------------
 # 3. Regenerar version.iss
@@ -312,20 +305,14 @@ $versionBody = @"
 Write-Ok "Regenerado: $versionIss"
 
 # ---------------------------------------------------------------------------
-# 4. Compilar la app (Tauri, Windows, sin bundle)
+# 4. Compilar la app (Rust + GPUI, Windows)
 # ---------------------------------------------------------------------------
 if (-not $SkipAppBuild) {
-    Write-Step "Compilando WinTTS con Tauri (--no-bundle)"
-    # Se invoca el CLI de Tauri del propio repo: en esta maquina el shim
-    # npm.ps1 no encadena bien los argumentos con "--".
-    $tauriCli = Join-Path $projectRoot "node_modules\.bin\tauri.cmd"
-    if (-not (Test-Path -LiteralPath $tauriCli)) {
-        throw "No se encontro el CLI de Tauri en $tauriCli. Ejecuta 'npm install' en el repo."
-    }
+    Write-Step "Compilando WinTTS (Rust + GPUI Release)"
     Push-Location $projectRoot
     try {
-        & $tauriCli build --ci --no-bundle
-        if ($LASTEXITCODE -ne 0) { throw "tauri build --no-bundle fallo (exit $LASTEXITCODE)." }
+        cargo build --release
+        if ($LASTEXITCODE -ne 0) { throw "cargo build --release fallo (exit $LASTEXITCODE)." }
     } finally {
         Pop-Location
     }

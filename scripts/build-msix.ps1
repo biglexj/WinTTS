@@ -1,4 +1,4 @@
-# Genera un paquete MSIX x64 autocontenido para WinTTS (Rust + Tauri 2.0 Edition).
+﻿# Genera un paquete MSIX x64 autocontenido para WinTTS (Rust + Tauri 2.0 Edition).
 # Autor: biglexj (2026)
 
 [CmdletBinding()]
@@ -51,25 +51,13 @@ $signTool = Get-LatestWindowsSdkTool -Name "signtool.exe"
 Write-Host "  ✅ makeappx.exe: $makeAppx" -ForegroundColor Green
 Write-Host "  ✅ signtool.exe: $signTool" -ForegroundColor Green
 
-# 2. Compilar Frontend y Backend en Release si no se especificó -SkipBuild
+# 2. Compilar WinTTS (Rust + GPUI) en Release si no se especificó -SkipBuild
 if (-not $SkipBuild) {
     Write-Host ""
-    Write-Host "[2/5] Compilando Frontend (Vite + React) y Backend (Rust Release)..." -ForegroundColor Yellow
-
-    Write-Host "  -> Ejecutando npm run build..." -ForegroundColor Cyan
-    Push-Location $projectRoot
-    try {
-        npm run build
-        if ($LASTEXITCODE -ne 0) {
-            throw "npm run build falló con el código $LASTEXITCODE."
-        }
-    } finally {
-        Pop-Location
-    }
+    Write-Host "[2/5] Compilando WinTTS (Rust + GPUI Release)..." -ForegroundColor Yellow
 
     Write-Host "  -> Ejecutando cargo build --release..." -ForegroundColor Cyan
-    $tauriDir = Join-Path $projectRoot "src-tauri"
-    Push-Location $tauriDir
+    Push-Location $projectRoot
     try {
         cargo build --release
         if ($LASTEXITCODE -ne 0) {
@@ -83,7 +71,7 @@ if (-not $SkipBuild) {
     Write-Host "[2/5] Omitiendo compilación (-SkipBuild activo)..." -ForegroundColor Yellow
 }
 
-$releaseExe = Join-Path $projectRoot "src-tauri\target\release\wintts.exe"
+$releaseExe = Join-Path $projectRoot "target\release\wintts.exe"
 if (-not (Test-Path -LiteralPath $releaseExe)) {
     throw "No se encontró el ejecutable compilado en: $releaseExe"
 }

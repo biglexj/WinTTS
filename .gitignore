@@ -1,11 +1,5 @@
-# Node / Frontend
-node_modules/
-dist/
-.vite/
-
-# Rust / Tauri
-src-tauri/target/
-src-tauri/gen/
+# Rust / GPUI
+target/
 
 # Legacy .NET / WPF
 /bin/

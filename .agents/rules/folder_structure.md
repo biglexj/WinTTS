@@ -7,45 +7,39 @@ trigger: always_on
 > [!CAUTION]
 > Esta regla es **CRÍTICA y no negociable**. Todo nuevo archivo, carpeta o módulo creado por el agente DEBE seguir esta convención.
 
-## Estructura Raíz del Proyecto (Rust + Tauri 2.0 / React + TypeScript)
+## Estructura Raíz del Proyecto (Rust + GPUI)
 
 ```
 WinTTS/                              # Raíz del repositorio
 ├── .agents/rules/                  # Reglas del agente (base.md, folder_structure.md, etc.)
-├── src-tauri/                       # Backend en Rust
-│   ├── Cargo.toml                  # Dependencias de Rust
-│   ├── tauri.conf.json             # Configuración de Tauri 2.0
-│   ├── capabilities/               # Permisos y capabilities
-│   └── src/
-│       ├── main.rs                 # Punto de entrada de la aplicación
-│       ├── lib.rs                  # Registro de comandos Tauri e inicialización
-│       ├── commands/               # Handlers IPC (speech, export, file_ops)
-│       ├── services/               # Lógica de dominio (tts, preprocessor)
-│       └── models/                 # Modelos de datos compartidos
-├── src/                            # Frontend Web (React + TypeScript + Vite)
-│   ├── index.html
-│   ├── main.tsx
-│   ├── App.tsx                     # Orquestador principal
-│   ├── styles/                     # Variables semánticas y CSS global
-│   ├── components/                 # Componentes modulares (< 400 líneas)
-│   │   ├── TitleBar/
-│   │   ├── SettingsSidebar/
-│   │   ├── NarrationEditor/
-│   │   ├── DropZone/
-│   │   └── StatusBar/
-│   ├── hooks/                      # Hooks (useSpeech, useDocument, useFileDrop)
-│   ├── services/                   # Servicios IPC y puentes (tauriBridge)
-│   └── types/                      # Interfaces TypeScript
-├── archivado/                       # Código legacy C#/WPF archivado
+├── Cargo.toml                      # Manifiesto principal de Rust + GPUI
+├── build.rs                        # Icono de Windows y versión GPUI
+├── app.rc                          # Recurso de icono Windows
+├── src/                            # Aplicación nativa Rust + GPUI
+│   ├── main.rs                     # Punto de entrada y ventana GPUI
+│   ├── lib.rs                      # Exportaciones del crate
+│   ├── models/                     # Modelos de datos y catálogo Piper
+│   ├── theme/                      # Paletas Aurora / Clásico y adaptador gpui-kit
+│   ├── services/                   # tts, audio_player, piper, preprocessor, document, config, dialog
+│   └── ui/                         # Vistas y componentes GPUI (< 400 líneas)
+│       ├── title_bar.rs
+│       ├── sidebar.rs
+│       ├── voice_selector.rs
+│       ├── editor.rs
+│       ├── markdown_view.rs
+│       ├── status_bar.rs
+│       ├── drop_overlay.rs
+│       ├── about_modal.rs
+│       └── settings/
+├── archivado/                      # Código legacy C#/WPF archivado
 ├── docs/                           # Documentación técnica
 ├── Image/                          # Iconos e imágenes del producto
-├── assets/                         # Recursos de branding
+├── assets/                         # Recursos de branding y tokens empaquetados
 ├── process/                        # Procesos de trabajo (active/, completed/, archive/)
 ├── release/                        # Artefactos de compilación y empaquetado (EXE, MSIX, SHA-256)
-├── scripts/                        # Scripts centralizados de automatización y empaquetado (.ps1)
+├── scripts/                        # Scripts centralizados de automatización y empaquetado (.ps1, .ts)
 ├── scratch/                        # Scripts utilitarios de mantenimiento (solo en raíz)
 ├── test/                           # Scripts de prueba temporales (ignorado en .gitignore)
-├── .agents/rules/base.md                        # Instrucciones principales del agente (raíz)
 ├── ROADMAP.md                      # Plan de trabajo y prioridades
 ├── RELEASE_NOTES.md                # Historial de cambios por versión
 └── README.md                       # Documentación pública del proyecto

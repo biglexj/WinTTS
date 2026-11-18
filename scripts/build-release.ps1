@@ -1,4 +1,4 @@
-# Script Maestro de Publicación y Empaquetado — WinTTS (Rust + Tauri 2.0).
+﻿# Script Maestro de Publicación y Empaquetado — WinTTS (Rust + Tauri 2.0).
 # Genera Instalador Oficial Inno Setup (.exe), Paquete de Microsoft Store (.msix),
 # Hashes SHA-256 (SHA256SUMS.txt), Metadatos (BUILD_INFO.json) y Manifiestos WinGet.
 # Autor: biglexj (2026)
@@ -28,7 +28,7 @@ Write-Host ""
 # 1. Pruebas Automatizadas
 if (-not $SkipTests) {
     Write-Host "[1/4] Ejecutando pruebas unitarias de Rust..." -ForegroundColor Yellow
-    Push-Location (Join-Path $projectRoot "src-tauri")
+    Push-Location $projectRoot
     try {
         cargo test --lib
         if ($LASTEXITCODE -ne 0) { throw "Las pruebas de Rust fallaron." }

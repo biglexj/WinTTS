@@ -46,18 +46,12 @@ function command(args: string[], cwd = root): string {
 }
 
 export function readVersion(projectRoot = root): string {
-    const pkg = json(join(projectRoot, "package.json"));
-    const version = pkg.version;
-    const tauri = json(join(projectRoot, "src-tauri/tauri.conf.json")).version;
-
-    const cargoRaw = readFileSync(join(projectRoot, "src-tauri/Cargo.toml"), "utf8");
+    const cargoRaw = readFileSync(join(projectRoot, "Cargo.toml"), "utf8");
     const cargoMatch = cargoRaw.match(/\[package\][^]*?version\s*=\s*"([^"]+)"/);
-    const cargoVersion = cargoMatch ? cargoMatch[1] : null;
-
-    if (version !== tauri || version !== cargoVersion) {
-        throw new Error(`Inconsistencia de versión detectada: package.json (${version}), tauri.conf.json (${tauri}), Cargo.toml (${cargoVersion}).`);
+    if (!cargoMatch) {
+        throw new Error("No se pudo leer la versión desde Cargo.toml.");
     }
-    return version;
+    return cargoMatch[1];
 }
 
 export function validateNotes(notes: string, version: string) {

@@ -1,4 +1,4 @@
-# Genera el ejecutable portable de WinTTS en Release (Rust + Tauri 2.0).
+﻿# Genera el ejecutable portable de WinTTS en Release (Rust + Tauri 2.0).
 # Autor: biglexj (2026)
 
 [CmdletBinding()]
@@ -18,19 +18,8 @@ Write-Host "==================================================" -ForegroundColor
 Write-Host ""
 
 if (-not $SkipBuild) {
-    Write-Host "[1/3] Compilando Frontend (Vite)..." -ForegroundColor Yellow
+    Write-Host "[1/2] Compilando WinTTS (Rust + GPUI) en modo Release..." -ForegroundColor Yellow
     Push-Location $projectRoot
-    try {
-        npm run build
-        if ($LASTEXITCODE -ne 0) { throw "npm run build falló." }
-    } finally {
-        Pop-Location
-    }
-
-    Write-Host ""
-    Write-Host "[2/3] Compilando Backend Rust en modo Release..." -ForegroundColor Yellow
-    $tauriDir = Join-Path $projectRoot "src-tauri"
-    Push-Location $tauriDir
     try {
         cargo build --release
         if ($LASTEXITCODE -ne 0) { throw "cargo build --release falló." }
@@ -39,7 +28,7 @@ if (-not $SkipBuild) {
     }
 }
 
-$releaseExe = Join-Path $projectRoot "src-tauri\target\release\wintts.exe"
+$releaseExe = Join-Path $projectRoot "target\release\wintts.exe"
 if (-not (Test-Path -LiteralPath $releaseExe)) {
     throw "No se encontró el ejecutable en: $releaseExe"
 }

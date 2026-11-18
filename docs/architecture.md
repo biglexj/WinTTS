@@ -1,30 +1,32 @@
 # Arquitectura de WinTTS
 
 - Estado: base
-- Última actualización: 2026-11-03
+- Última actualización: 2026-11-17
 - Alcance: mapa real del repositorio. No sustituye las bases compartidas de Core.
 
-WinTTS es una aplicación de escritorio **100 % local**: backend **Rust + Tauri 2.0**, frontend **React 19 + TypeScript + Vite 6**. No consume servicios en nube ni modelos generativos.
+WinTTS es una aplicación de escritorio **100 % local** escrita íntegramente en **Rust + GPUI** (`gpui-kit`). No consume servicios en nube ni modelos generativos.
 
 ## Árbol del repositorio
 
 ```text
 WinTTS/
-├── src/                     # Frontend React (TypeScript)
-│   ├── components/          # UI por responsabilidad: AboutModal, DropZone, NarrationEditor,
-│   │                        # SettingsModal, SettingsSidebar, StatusBar, TitleBar, VoiceSelector
-│   ├── hooks/               # Puente con el backend: useDocument, useFileDrop, usePiper, useSpeech
-│   ├── services/            # tauriBridge.ts (invocaciones IPC tipadas)
-│   ├── styles/              # Tokens y estilos globales
-│   └── types/               # Tipos compartidos con Rust
-├── src-tauri/               # Backend Rust (Tauri 2.0)
-│   └── src/
-│       ├── commands/        # Comandos IPC: export, file_ops, piper, speech
-│       ├── models/          # Tipos y estructuras de dominio
-│       └── services/        # piper, preprocessor, tts
+├── Cargo.toml               # Manifiesto principal de Rust + GPUI
+├── build.rs                 # Integración de icono Windows y versión GPUI
+├── app.rc                   # Recurso de icono para Windows
+├── assets/
+│   ├── branding/            # Iconos del producto
+│   └── tokens/              # Copia literal de biglex-app-base.json (Aurora 1.0.0)
+├── src/                     # Aplicación nativa Rust + GPUI
+│   ├── main.rs              # Ventana principal, atajos y bucle GPUI
+│   ├── lib.rs               # Exportaciones del crate
+│   ├── models/              # Tipos, catálogo Piper y ajustes
+│   ├── theme/               # Paletas Aurora / Clásico y adaptador a gpui-kit
+│   ├── services/            # tts, audio_player, piper, preprocessor, document, config, dialog
+│   └── ui/                  # Componentes GPUI (< 400 líneas): title_bar, sidebar, editor,
+│                            # voice_selector, status_bar, drop_overlay, about_modal, settings/
 ├── scripts/                 # Implementación de las tareas
 │   ├── mise-task.ts         # Despachador único de Mise
-│   ├── build-exe.ps1        # Empaquetado jpackage / WiX
+│   ├── build-exe.ps1        # Ejecutable portable
 │   ├── build-msix.ps1       # Paquete de Microsoft Store
 │   ├── build-release.ps1    # Flujo maestro de release (instalador + msix + hashes + metadatos)
 │   ├── packaging/           # Scripts de Inno Setup
@@ -32,24 +34,23 @@ WinTTS/
 ├── packaging/
 │   ├── windows/             # Scripts de Inno Setup (Biglex Modern, identidad, versión)
 │   └── winget/              # Manifiestos WinGet preparados y pendientes de publicar
-├── docs/                    # Documentación funcional del producto
+├── docs/                    # Documentación técnica del producto
 ├── process/                 # Procesos planificados y su trazabilidad
-├── assets/                  # Recursos de marca e interfaz
 ├── release/                 # Artefactos generados (no versionado)
 └── archivado/               # Empaquetado .NET/WPF anterior, conservado como referencia
 ```
 
 ## Responsabilidades
 
-- **Frontend**: presentación y estado de la interfaz. Toda llamada al sistema operativo pasa por `src/services/tauriBridge.ts`; los componentes no invocan Tauri directamente.
-- **Backend**: síntesis de voz, lectura de archivos y exportación. Los comandos IPC son la única superficie expuesta a la interfaz.
-- **Servicios de voz**: `speech.rs` usa las voces del sistema; `piper.rs` gestiona el motor neuronal opcional; `preprocessor.rs` normaliza el texto de entrada.
+- **Interfaz (`src/ui/`)**: presentación GPUI, tema Aurora/Clásico y despacho de acciones locales.
+- **Servicios (`src/services/`)**: síntesis Windows SpeechSynthesis (`tts.rs`), reproducción nativa `cpal` (`audio_player.rs`), motor neuronal opcional (`piper/`), preprocesamiento Markdown/SSML (`preprocessor.rs`), documentos (`document.rs`), configuración (`config.rs`) y diálogos nativos (`dialog.rs`).
+- **Temas (`src/theme/`)**: tokens estandarizados Aurora (`biglex-app-base.json` v1.0.0) y Clásico original de WinTTS, adaptados a `gpui-kit`.
 - **Scripts**: toda la automatización ejecutable vive en `scripts/`. La raíz no contiene lanzadores ni scripts.
-- **Artefactos**: `dist/`, `src-tauri/target/` y `release/` son generados y no se versionan.
+- **Artefactos**: `target/` y `release/` son generados y no se versionan.
 
 ## Límites
 
-- Ningún archivo `.tsx`, `.ts` o `.rs` supera las **400 líneas**; los módulos grandes se dividen por subcarpeta semántica.
+- Ningún archivo `.rs` supera las **400 líneas**; los módulos grandes se dividen por subcarpeta semántica.
 - El motor Piper es opcional: mientras no esté operativo, la sección de voz neural no se muestra en la interfaz.
 - Los scripts no contienen rutas absolutas al disco local; la raíz del proyecto se resuelve desde la ubicación del propio script.
 

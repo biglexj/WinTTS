@@ -88,7 +88,7 @@ spanish.ClickFinish=Pulsa Finalizar para cerrar el instalador.
 Source: "{#MyAppIconSource}"; Flags: dontcopy
 ; Payload preparado por scripts\packaging\Build-Installer.ps1 en el staging
 ; (src-tauri\target\inno-stage). Solo contiene el ejecutable real y sus DLL.
-Source: "..\..\src-tauri\target\inno-stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\target\inno-stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Icono oficial del producto: se extrae a {tmp} para la presentacion y no se
 ; instala como payload.
 

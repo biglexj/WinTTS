@@ -26,7 +26,7 @@ En estos criterios comunes, aplicar las bases vigentes enlazadas en lugar de cop
 
 ### Alcance del producto
 
-- WinTTS es un lector y sintetizador de voz **100 % local y privado**: backend **Rust + Tauri 2.0**, frontend **React 19 + TypeScript + Vite 6**.
+- WinTTS es un lector y sintetizador de voz **100 % local y privado** escrito en **Rust + GPUI** (`gpui-kit`).
 - No se incorporan servicios en la nube ni modelos de IA generativa en el flujo de lectura: es una decisión de producto registrada en [ROADMAP.md](../../ROADMAP.md). Cualquier propuesta que la cambie requiere decisión explícita del usuario.
 
 ### Motor de síntesis de voz
@@ -46,9 +46,8 @@ En estos criterios comunes, aplicar las bases vigentes enlazadas en lugar de cop
 
 ### Versión, variables y configuración
 
-- **Fuente de verdad única de la versión**: `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml` deben declarar el mismo valor; `scripts/release/publish-wintts.ts` lo verifica antes de publicar.
+- **Fuente de verdad única de la versión**: `Cargo.toml` declara la versión canónica; `scripts/release/publish-wintts.ts` la verifica antes de publicar.
 - `AURORA_RELEASE_TOKEN`: credencial **opcional** para sincronizar la ficha del producto en la web de Aurora. Solo la usa `mise publish`; nunca se versiona, se imprime ni se incluye en artefactos.
-- `TAURI_DEV_HOST`: la usa Vite para exponer el servidor de desarrollo a otro dispositivo.
 
 ### Release y publicación
 
