@@ -108,29 +108,27 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
         .child(
             div()
                 .id("piper-catalog-scroll")
-                .flex()
-                .flex_col()
-                .gap_2()
                 .w_full()
                 .h(px(if filtered_models.is_empty() { 72.0 } else { 260.0 }))
                 .pr_2()
                 .overflow_y_scrollbar()
-                .children(filtered_models.chunks(2).enumerate().map(|(row_idx, pair)| {
-                    let mut row = div().flex().flex_row().gap_2p5().w_full();
-                    for (col_idx, model) in pair.iter().enumerate() {
-                        let idx = row_idx * 2 + col_idx;
-                        let is_installed = installed_ids.contains(model.id);
-                        let dl = app
-                            .piper_download
-                            .as_ref()
-                            .filter(|d| d.model_id == model.id);
-                        let model_id = model.id;
-                        let hf_url = model.hugging_face_url;
-                        row = row.child(
+                .child(
+                    div()
+                        .w_full()
+                        .grid()
+                        .grid_cols(2)
+                        .gap_2p5()
+                        .children(filtered_models.into_iter().enumerate().map(|(idx, model)| {
+                            let is_installed = installed_ids.contains(model.id);
+                            let dl = app
+                                .piper_download
+                                .as_ref()
+                                .filter(|d| d.model_id == model.id);
+                            let model_id = model.id;
+                            let hf_url = model.hugging_face_url;
                             div()
-                                .w_0()
+                                .w_full()
                                 .min_w_0()
-                                .flex_1()
                                 .p_3()
                                 .rounded(px(8.0))
                                 .bg(hex(p.surface_raised))
@@ -251,14 +249,9 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
                                                 }))
                                             })
                                         }),
-                                ),
-                        );
-                    }
-                    if pair.len() == 1 {
-                        row = row.child(div().w_0().min_w_0().flex_1());
-                    }
-                    row
-                })),
+                                )
+                        })),
+                ),
         )
 }
 

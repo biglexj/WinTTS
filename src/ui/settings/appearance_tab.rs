@@ -29,7 +29,7 @@ pub fn render_appearance_section(
             div()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_2p5()
                 .child(
                     div()
                         .text_size(px(16.0))
@@ -39,14 +39,16 @@ pub fn render_appearance_section(
                 )
                 .child(
                     div()
-                        .text_size(px(12.5))
-                        .text_color(hex(p.secondary_foreground))
-                        .child("Elige entre el tema Aurora (Ely turquesa) o la paleta Clásico original de WinTTS."),
+                        .text_size(px(13.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(hex(p.foreground))
+                        .child("Tema"),
                 )
                 .child(
                     div()
-                        .flex()
-                        .flex_row()
+                        .w_full()
+                        .grid()
+                        .grid_cols(2)
                         .gap_2p5()
                         .children(THEMES.iter().enumerate().map(|(idx, theme)| {
                             let selected = draft_appearance.theme == *theme;
@@ -57,10 +59,10 @@ pub fn render_appearance_section(
                             let t = *theme;
                             div()
                                 .id(("theme-card", idx))
-                                .w_0()
+                                .w_full()
                                 .min_w_0()
-                                .flex_1()
-                                .p_3()
+                                .px_3()
+                                .py_3()
                                 .rounded(px(10.0))
                                 .cursor_pointer()
                                 .border_1()
@@ -75,7 +77,9 @@ pub fn render_appearance_section(
                                     hex(p.surface_raised)
                                 })
                                 .flex()
-                                .flex_col()
+                                .flex_row()
+                                .items_center()
+                                .justify_between()
                                 .gap_2()
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.settings_modal.draft.appearance.theme = t;
@@ -92,63 +96,49 @@ pub fn render_appearance_section(
                                         .flex()
                                         .flex_row()
                                         .items_center()
-                                        .justify_between()
-                                        .gap_1p5()
+                                        .gap_2()
+                                        .min_w_0()
                                         .child(
                                             div()
+                                                .size(px(26.0))
+                                                .flex_shrink_0()
+                                                .rounded(px(7.0))
+                                                .bg(hex(preview_palette.background))
+                                                .border_2()
+                                                .border_color(hex(preview_palette.accent))
                                                 .flex()
-                                                .flex_row()
                                                 .items_center()
-                                                .gap_2()
-                                                .min_w_0()
+                                                .justify_center()
                                                 .child(
                                                     div()
-                                                        .size(px(26.0))
-                                                        .flex_shrink_0()
-                                                        .rounded(px(7.0))
-                                                        .bg(hex(preview_palette.background))
-                                                        .border_2()
-                                                        .border_color(hex(preview_palette.accent))
-                                                        .flex()
-                                                        .items_center()
-                                                        .justify_center()
-                                                        .child(
-                                                            div()
-                                                                .size(px(9.0))
-                                                                .rounded_full()
-                                                                .bg(hex(preview_palette.accent)),
-                                                        ),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .text_size(px(13.5))
-                                                        .font_weight(FontWeight::SEMIBOLD)
-                                                        .text_color(hex(p.foreground))
-                                                        .truncate()
-                                                        .child(theme.label()),
+                                                        .size(px(9.0))
+                                                        .rounded_full()
+                                                        .bg(hex(preview_palette.accent)),
                                                 ),
                                         )
-                                        .when(selected, |row| {
-                                            row.child(
-                                                div()
-                                                    .px_1p5()
-                                                    .py_0p5()
-                                                    .rounded(px(5.0))
-                                                    .bg(hexa(p.accent, 0.16))
-                                                    .text_size(px(10.5))
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(hex(p.accent_foreground))
-                                                    .flex_shrink_0()
-                                                    .child("Activo"),
-                                            )
-                                        }),
+                                        .child(
+                                            div()
+                                                .text_size(px(13.5))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(hex(p.foreground))
+                                                .truncate()
+                                                .child(theme.label()),
+                                        ),
                                 )
-                                .child(
-                                    div()
-                                        .text_size(px(11.5))
-                                        .text_color(hex(p.secondary_foreground))
-                                        .child(theme.description()),
-                                )
+                                .when(selected, |row| {
+                                    row.child(
+                                        div()
+                                            .px_1p5()
+                                            .py_0p5()
+                                            .rounded(px(5.0))
+                                            .bg(hexa(p.accent, 0.16))
+                                            .text_size(px(10.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(hex(p.accent_foreground))
+                                            .flex_shrink_0()
+                                            .child("Activo"),
+                                    )
+                                })
                         })),
                 ),
         )
@@ -166,17 +156,17 @@ pub fn render_appearance_section(
                 )
                 .child(
                     div()
-                        .flex()
-                        .flex_row()
+                        .w_full()
+                        .grid()
+                        .grid_cols(3)
                         .gap_2()
                         .children(MODES.iter().enumerate().map(|(idx, (mode, ic))| {
                             let selected = draft_appearance.mode == *mode;
                             let m = *mode;
                             div()
                                 .id(("mode-opt", idx))
-                                .w_0()
+                                .w_full()
                                 .min_w_0()
-                                .flex_1()
                                 .py_2p5()
                                 .px_2()
                                 .rounded(px(10.0))

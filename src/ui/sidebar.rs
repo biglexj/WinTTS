@@ -324,21 +324,8 @@ fn slider_field(label: &str, value_text: String, state: &Entity<SliderState>, p:
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap_2p5()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .h(px(28.0))
-                        .px_2p5()
-                        .rounded(px(8.0))
-                        .bg(hex(p.background))
-                        .border_1()
-                        .border_color(hex(p.control_border))
-                        .flex()
-                        .items_center()
-                        .child(Slider::new(state)),
-                )
+                .gap_3()
+                .child(div().flex_1().min_w_0().child(Slider::new(state)))
                 .child(
                     div()
                         .min_w(px(36.0))

@@ -113,88 +113,78 @@ pub fn render_voices_tab(
                     )
                     .child(
                         div()
-                            .flex()
-                            .flex_col()
+                            .w_full()
+                            .grid()
+                            .grid_cols(3)
                             .gap_2()
-                            .children(LANGUAGES.chunks(3).enumerate().map(|(row_idx, row_langs)| {
-                                let mut row = div().flex().flex_row().gap_2();
-                                for (col_idx, (code, name, region)) in row_langs.iter().enumerate() {
-                                    let idx = row_idx * 3 + col_idx;
-                                    let code_str = (*code).to_string();
-                                    let checked = current.iter().any(|l| l == code);
-                                    row = row.child(
+                            .children(LANGUAGES.iter().enumerate().map(|(idx, (code, name, region))| {
+                                let code_str = (*code).to_string();
+                                let checked = current.iter().any(|l| l == code);
+                                div()
+                                    .id(("lang-opt", idx))
+                                    .w_full()
+                                    .min_w_0()
+                                    .px_3()
+                                    .py_2p5()
+                                    .rounded(px(8.0))
+                                    .cursor_pointer()
+                                    .border_1()
+                                    .border_color(if checked {
+                                        hex(p.accent_foreground)
+                                    } else {
+                                        hex(p.control_border)
+                                    })
+                                    .bg(if checked {
+                                        hexa(p.accent, 0.12)
+                                    } else {
+                                        hex(p.surface_raised)
+                                    })
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap_2()
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.toggle_voice_language(&code_str, cx);
+                                    }))
+                                    .child(
                                         div()
-                                            .id(("lang-opt", idx))
-                                            .w_0()
-                                            .min_w_0()
                                             .flex_1()
-                                            .px_3()
-                                            .py_2p5()
-                                            .rounded(px(8.0))
-                                            .cursor_pointer()
-                                            .border_1()
-                                            .border_color(if checked {
-                                                hex(p.accent_foreground)
-                                            } else {
-                                                hex(p.control_border)
-                                            })
-                                            .bg(if checked {
-                                                hexa(p.accent, 0.12)
-                                            } else {
-                                                hex(p.surface_raised)
-                                            })
+                                            .min_w_0()
                                             .flex()
-                                            .flex_row()
-                                            .items_center()
-                                            .justify_between()
-                                            .gap_2()
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.toggle_voice_language(&code_str, cx);
-                                            }))
+                                            .flex_col()
+                                            .gap_0p5()
                                             .child(
                                                 div()
-                                                    .flex_1()
-                                                    .min_w_0()
-                                                    .flex()
-                                                    .flex_col()
-                                                    .gap_0p5()
-                                                    .child(
-                                                        div()
-                                                            .text_size(px(13.0))
-                                                            .font_weight(if checked {
-                                                                FontWeight::SEMIBOLD
-                                                            } else {
-                                                                FontWeight::MEDIUM
-                                                            })
-                                                            .text_color(hex(if checked {
-                                                                p.foreground
-                                                            } else {
-                                                                p.secondary_foreground
-                                                            }))
-                                                            .truncate()
-                                                            .child(*name),
-                                                    )
-                                                    .child(
-                                                        div()
-                                                            .text_size(px(11.0))
-                                                            .text_color(hex(p.secondary_foreground))
-                                                            .truncate()
-                                                            .child(*region),
-                                                    ),
+                                                    .text_size(px(13.0))
+                                                    .font_weight(if checked {
+                                                        FontWeight::SEMIBOLD
+                                                    } else {
+                                                        FontWeight::MEDIUM
+                                                    })
+                                                    .text_color(hex(if checked {
+                                                        p.foreground
+                                                    } else {
+                                                        p.secondary_foreground
+                                                    }))
+                                                    .truncate()
+                                                    .child(*name),
                                             )
-                                            .when(checked, |cell| {
-                                                cell.child(icon(
-                                                    IconName::Check,
-                                                    p.accent_foreground,
-                                                    14.0,
-                                                ))
-                                            }),
-                                    );
-                                }
-                                for _ in row_langs.len()..3 {
-                                    row = row.child(div().w_0().min_w_0().flex_1());
-                                }
-                                row
+                                            .child(
+                                                div()
+                                                    .text_size(px(11.0))
+                                                    .text_color(hex(p.secondary_foreground))
+                                                    .truncate()
+                                                    .child(*region),
+                                            ),
+                                    )
+                                    .when(checked, |cell| {
+                                        cell.child(icon(
+                                            IconName::Check,
+                                            p.accent_foreground,
+                                            14.0,
+                                        ))
+                                    })
                             })),
                     ),
             )
