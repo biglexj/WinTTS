@@ -20,7 +20,6 @@ pub enum SettingsTab {
     Preferences,
     SystemVoices,
     Piper,
-    Appearance,
 }
 
 pub struct SettingsModalState {
@@ -206,15 +205,6 @@ pub fn render_settings_modal(
                             active_tab,
                             p,
                             cx,
-                        ))
-                        .child(tab_button(
-                            "tab-appearance",
-                            "Apariencia",
-                            IconName::Palette,
-                            SettingsTab::Appearance,
-                            active_tab,
-                            p,
-                            cx,
                         )),
                 )
                 .child(
@@ -236,9 +226,6 @@ pub fn render_settings_modal(
                             }
                             SettingsTab::Piper => {
                                 piper_tab::render_piper_tab(app, p, cx).into_any_element()
-                            }
-                            SettingsTab::Appearance => {
-                                appearance_tab::render_appearance_tab(app, p, cx).into_any_element()
                             }
                         }),
                 )
