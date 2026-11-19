@@ -98,7 +98,12 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .child(Input::new(&app.settings_modal.piper_binary_input)),
+                                .child(
+                                    Input::new(&app.settings_modal.piper_binary_input)
+                                        .rounded(px(10.0))
+                                        .bg(hex(p.surface))
+                                        .py_0p5(),
+                                ),
                         )
                         .child(
                             base_button(
@@ -243,7 +248,12 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                                     div()
                                         .flex_1()
                                         .min_w_0()
-                                        .child(Input::new(&app.settings_modal.piper_models_dir_input)),
+                                        .child(
+                                            Input::new(&app.settings_modal.piper_models_dir_input)
+                                                .rounded(px(10.0))
+                                                .bg(hex(p.surface))
+                                                .py_0p5(),
+                                        ),
                                 )
                                 .child(
                                     base_button(

@@ -36,7 +36,7 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         colors.destructive = hex(palette.danger);
         colors.destructive_foreground = hex(0xFFFFFF);
         colors.border = hex(palette.control_border);
-        colors.input = hex(palette.surface_raised);
+        colors.input = hex(palette.control_border);
         colors.ring = hex(palette.focus_ring);
         colors.selection = hex(palette.selection);
 
@@ -95,6 +95,8 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         theme.slider_thumb = slider_thumb;
         theme.tokens.slider_bar = hex(palette.accent).into();
         theme.tokens.slider_thumb = slider_thumb.into();
+        theme.input = hex(palette.control_border);
+        theme.border = hex(palette.control_border);
         theme.ring = hexa(palette.accent, 0.45);
         theme.title_bar = hex(palette.background);
         theme.title_bar_border = hex(palette.border_subtle);

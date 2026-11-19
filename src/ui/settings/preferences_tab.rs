@@ -193,7 +193,12 @@ pub fn render_preferences_tab(
                                         .text_color(hex(p.foreground))
                                         .child("Prefijo de los archivos de audio"),
                                 )
-                                .child(Input::new(&app.settings_modal.prefix_input)),
+                                .child(
+                                    Input::new(&app.settings_modal.prefix_input)
+                                        .rounded(px(10.0))
+                                        .bg(hex(p.surface))
+                                        .py_1(),
+                                ),
                         ),
                 )
                 .child(div().h(px(1.0)).w_full().bg(hex(p.border_subtle)))
