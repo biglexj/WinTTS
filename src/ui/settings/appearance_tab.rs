@@ -46,8 +46,8 @@ pub fn render_appearance_tab(
                 .child(
                     div()
                         .flex()
-                        .flex_col()
-                        .gap_2p5()
+                        .flex_row()
+                        .gap_3()
                         .children(THEMES.iter().enumerate().map(|(idx, theme)| {
                             let selected = draft_appearance.theme == *theme;
                             let preview_palette =
@@ -55,7 +55,9 @@ pub fn render_appearance_tab(
                             let t = *theme;
                             div()
                                 .id(("theme-card", idx))
-                                .w_full()
+                                .w_0()
+                                .min_w_0()
+                                .flex_1()
                                 .p_4()
                                 .rounded(px(12.0))
                                 .cursor_pointer()
@@ -71,10 +73,8 @@ pub fn render_appearance_tab(
                                     hex(p.surface_raised)
                                 })
                                 .flex()
-                                .flex_row()
-                                .items_center()
-                                .justify_between()
-                                .gap_3()
+                                .flex_col()
+                                .gap_2p5()
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.settings_modal.draft.appearance.theme = t;
                                     let next_p = this
@@ -90,57 +90,59 @@ pub fn render_appearance_tab(
                                         .flex()
                                         .flex_row()
                                         .items_center()
-                                        .gap_3()
+                                        .justify_between()
+                                        .gap_2()
                                         .child(
                                             div()
-                                                .size(px(34.0))
-                                                .rounded(px(8.0))
-                                                .bg(hex(preview_palette.background))
-                                                .border_2()
-                                                .border_color(hex(preview_palette.accent))
                                                 .flex()
+                                                .flex_row()
                                                 .items_center()
-                                                .justify_center()
+                                                .gap_2p5()
                                                 .child(
                                                     div()
-                                                        .size(px(12.0))
-                                                        .rounded_full()
-                                                        .bg(hex(preview_palette.accent)),
-                                                ),
-                                        )
-                                        .child(
-                                            div()
-                                                .flex()
-                                                .flex_col()
-                                                .gap_0p5()
+                                                        .size(px(30.0))
+                                                        .rounded(px(8.0))
+                                                        .bg(hex(preview_palette.background))
+                                                        .border_2()
+                                                        .border_color(hex(preview_palette.accent))
+                                                        .flex()
+                                                        .items_center()
+                                                        .justify_center()
+                                                        .child(
+                                                            div()
+                                                                .size(px(10.0))
+                                                                .rounded_full()
+                                                                .bg(hex(preview_palette.accent)),
+                                                        ),
+                                                )
                                                 .child(
                                                     div()
                                                         .text_size(px(14.0))
                                                         .font_weight(FontWeight::SEMIBOLD)
                                                         .text_color(hex(p.foreground))
                                                         .child(theme.label()),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .text_size(px(12.5))
-                                                        .text_color(hex(p.secondary_foreground))
-                                                        .child(theme.description()),
                                                 ),
-                                        ),
+                                        )
+                                        .when(selected, |row| {
+                                            row.child(
+                                                div()
+                                                    .px_2()
+                                                    .py_0p5()
+                                                    .rounded(px(6.0))
+                                                    .bg(hexa(p.accent, 0.16))
+                                                    .text_size(px(11.5))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(hex(p.accent_foreground))
+                                                    .child("Activo"),
+                                            )
+                                        }),
                                 )
-                                .when(selected, |row| {
-                                    row.child(
-                                        div()
-                                            .px_2p5()
-                                            .py_1()
-                                            .rounded(px(6.0))
-                                            .bg(hexa(p.accent, 0.16))
-                                            .text_size(px(12.0))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(hex(p.accent_foreground))
-                                            .child("Activo"),
-                                    )
-                                })
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .text_color(hex(p.secondary_foreground))
+                                        .child(theme.description()),
+                                )
                         })),
                 ),
         )

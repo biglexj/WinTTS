@@ -115,133 +115,149 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
                 .h(px(if filtered_models.is_empty() { 72.0 } else { 260.0 }))
                 .pr_2()
                 .overflow_y_scrollbar()
-                .children(filtered_models.into_iter().enumerate().map(|(idx, model)| {
-                    let is_installed = installed_ids.contains(model.id);
-                    let dl = app
-                        .piper_download
-                        .as_ref()
-                        .filter(|d| d.model_id == model.id);
-                    let model_id = model.id;
-                    let hf_url = model.hugging_face_url;
-                    div()
-                        .p_2p5()
-                        .rounded(px(8.0))
-                        .bg(hex(p.surface))
-                        .border_1()
-                        .border_color(hex(p.border_subtle))
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .justify_between()
-                        .gap_2()
-                        .child(
+                .children(filtered_models.chunks(2).enumerate().map(|(row_idx, pair)| {
+                    let mut row = div().flex().flex_row().gap_2p5().w_full();
+                    for (col_idx, model) in pair.iter().enumerate() {
+                        let idx = row_idx * 2 + col_idx;
+                        let is_installed = installed_ids.contains(model.id);
+                        let dl = app
+                            .piper_download
+                            .as_ref()
+                            .filter(|d| d.model_id == model.id);
+                        let model_id = model.id;
+                        let hf_url = model.hugging_face_url;
+                        row = row.child(
                             div()
-                                .flex_1()
+                                .w_0()
                                 .min_w_0()
+                                .flex_1()
+                                .p_3()
+                                .rounded(px(8.0))
+                                .bg(hex(p.surface_raised))
+                                .border_1()
+                                .border_color(hex(p.border_subtle))
                                 .flex()
                                 .flex_col()
-                                .gap_1()
+                                .justify_between()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1()
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .flex_row()
+                                                .items_center()
+                                                .justify_between()
+                                                .gap_1p5()
+                                                .child(
+                                                    div()
+                                                        .flex_1()
+                                                        .min_w_0()
+                                                        .truncate()
+                                                        .text_size(px(12.5))
+                                                        .font_weight(FontWeight::SEMIBOLD)
+                                                        .text_color(hex(p.foreground))
+                                                        .child(model.name),
+                                                )
+                                                .child(pill(model.quality.label(), p.piper_accent, p)),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(11.0))
+                                                .text_color(hex(p.secondary_foreground))
+                                                .truncate()
+                                                .child(format!(
+                                                    "{} • {} • ~{:.1} MB",
+                                                    model.locale,
+                                                    if model.gender == "Female" {
+                                                        "Mujer"
+                                                    } else {
+                                                        "Hombre"
+                                                    },
+                                                    model.size_mb
+                                                )),
+                                        )
+                                        .when_some(dl, |card, prog| {
+                                            let ratio = if prog.total > 0 {
+                                                (prog.downloaded as f32 / prog.total as f32).clamp(0.0, 1.0)
+                                            } else {
+                                                0.0
+                                            };
+                                            card.child(catalog_progress_bar(
+                                                ratio,
+                                                format!(
+                                                    "{:.0}% · {:.1} MB",
+                                                    ratio * 100.0,
+                                                    prog.downloaded as f64 / 1_048_576.0
+                                                ),
+                                                p,
+                                            ))
+                                        }),
+                                )
                                 .child(
                                     div()
                                         .flex()
                                         .flex_row()
                                         .items_center()
-                                        .gap_2()
+                                        .justify_end()
+                                        .gap_1p5()
                                         .child(
                                             div()
-                                                .text_size(px(12.5))
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(hex(p.foreground))
-                                                .child(model.name),
+                                                .id(("hf-link", idx))
+                                                .size(px(28.0))
+                                                .rounded(px(6.0))
+                                                .border_1()
+                                                .border_color(hex(p.control_border))
+                                                .cursor_pointer()
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .hover(move |s| s.bg(hex(p.surface_hover)))
+                                                .on_click(move |_, _, _| open_external_url(hf_url))
+                                                .child(icon(
+                                                    IconName::ExternalLink,
+                                                    p.secondary_foreground,
+                                                    13.0,
+                                                )),
                                         )
-                                        .child(pill(model.quality.label(), p.piper_accent, p)),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(px(11.0))
-                                        .text_color(hex(p.secondary_foreground))
-                                        .child(format!(
-                                            "{} • {} • ~{:.1} MB",
-                                            model.locale,
-                                            if model.gender == "Female" {
-                                                "Mujer"
-                                            } else {
-                                                "Hombre"
-                                            },
-                                            model.size_mb
-                                        )),
-                                )
-                                .when_some(dl, |card, prog| {
-                                    let ratio = if prog.total > 0 {
-                                        (prog.downloaded as f32 / prog.total as f32).clamp(0.0, 1.0)
-                                    } else {
-                                        0.0
-                                    };
-                                    card.child(catalog_progress_bar(
-                                        ratio,
-                                        format!(
-                                            "{:.0}% · {:.1} MB",
-                                            ratio * 100.0,
-                                            prog.downloaded as f64 / 1_048_576.0
-                                        ),
-                                        p,
-                                    ))
-                                }),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .flex_row()
-                                .items_center()
-                                .gap_1p5()
-                                .child(
-                                    div()
-                                        .id(("hf-link", idx))
-                                        .size(px(28.0))
-                                        .rounded(px(6.0))
-                                        .border_1()
-                                        .border_color(hex(p.control_border))
-                                        .cursor_pointer()
-                                        .flex()
-                                        .items_center()
-                                        .justify_center()
-                                        .hover(move |s| s.bg(hex(p.surface_hover)))
-                                        .on_click(move |_, _, _| open_external_url(hf_url))
-                                        .child(icon(
-                                            IconName::ExternalLink,
-                                            p.secondary_foreground,
-                                            13.0,
-                                        )),
-                                )
-                                .child(if is_installed {
-                                    base_button(
-                                        ("rm-model", idx),
-                                        "Eliminar",
-                                        Some(IconName::Trash),
-                                        false,
-                                        p,
-                                    )
-                                    .h(px(28.0))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.uninstall_piper_model(model_id, cx);
-                                    }))
-                                } else {
-                                    let busy = dl.is_some();
-                                    base_button(
-                                        ("dl-model", idx),
-                                        if busy { "Descargando…" } else { "Descargar" },
-                                        Some(IconName::Download),
-                                        busy,
-                                        p,
-                                    )
-                                    .h(px(28.0))
-                                    .when(!busy, |b| {
-                                        b.on_click(cx.listener(move |this, _, _, cx| {
-                                            this.download_piper_model(model_id, cx);
-                                        }))
-                                    })
-                                }),
-                        )
+                                        .child(if is_installed {
+                                            base_button(
+                                                ("rm-model", idx),
+                                                "Eliminar",
+                                                Some(IconName::Trash),
+                                                false,
+                                                p,
+                                            )
+                                            .h(px(28.0))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.uninstall_piper_model(model_id, cx);
+                                            }))
+                                        } else {
+                                            let busy = dl.is_some();
+                                            base_button(
+                                                ("dl-model", idx),
+                                                if busy { "Descargando…" } else { "Descargar" },
+                                                Some(IconName::Download),
+                                                busy,
+                                                p,
+                                            )
+                                            .h(px(28.0))
+                                            .when(!busy, |b| {
+                                                b.on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.download_piper_model(model_id, cx);
+                                                }))
+                                            })
+                                        }),
+                                ),
+                        );
+                    }
+                    if pair.len() == 1 {
+                        row = row.child(div().w_0().min_w_0().flex_1());
+                    }
+                    row
                 })),
         )
 }

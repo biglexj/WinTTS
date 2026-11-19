@@ -1,24 +1,14 @@
 use crate::models::SkippedRange;
 use crate::theme::Palette;
-use crate::theme::adapter::hex;
+use crate::theme::adapter::{hex, hexa};
+use crate::ui::markdown_parser::{
+    BlockLine, InlineKind, classify_line, split_wrap_words, tokenize_inline,
+};
 use gpui_kit::base::SelectableText;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
-#[derive(Clone, Copy)]
-enum InlineKind {
-    Plain,
-    Bold,
-    Italic,
-    Code,
-    Strike,
-    Link,
-}
-
-pub fn render_markdown_preview(
-    markdown: &str,
-    skipped: &[SkippedRange],
-    p: Palette,
-) -> Div {
+pub fn render_markdown_preview(markdown: &str, skipped: &[SkippedRange], p: Palette) -> Div {
     if markdown.trim().is_empty() {
         return div()
             .w_full()
@@ -34,163 +24,185 @@ pub fn render_markdown_preview(
             );
     }
 
-    let mut container = div().w_full().flex().flex_col().gap_1();
+    let mut container = div().w_full().min_w_0().flex().flex_col().gap_1();
     let mut offset = 0usize;
+    let mut in_code = false;
+    let mut code_lang = String::new();
+    let mut code_lines: Vec<String> = Vec::new();
 
     for (line_idx, raw_line) in markdown.split('\n').enumerate() {
         let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
         let line_start = offset;
         offset += raw_line.len() + 1;
 
-        if let Some(rest) = line.strip_prefix("# ") {
-            container = container.child(
-                div()
-                    .text_size(px(24.0))
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(hex(p.foreground))
-                    .pb_1p5()
-                    .mt_2()
-                    .mb_1p5()
-                    .border_b_1()
-                    .border_color(hex(p.border_subtle))
-                    .child(render_line_segments(
-                        rest,
-                        line_start + 2,
-                        skipped,
-                        line_idx,
-                        p,
-                    )),
-            );
-        } else if let Some(rest) = line.strip_prefix("## ") {
-            container = container.child(
-                div()
-                    .text_size(px(20.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(hex(p.foreground))
-                    .mt_2()
-                    .mb_1()
-                    .child(render_line_segments(
-                        rest,
-                        line_start + 3,
-                        skipped,
-                        line_idx,
-                        p,
-                    )),
-            );
-        } else if let Some(rest) = line.strip_prefix("### ") {
-            container = container.child(
-                div()
-                    .text_size(px(16.0))
+        match classify_line(line, in_code) {
+            BlockLine::CodeFenceOpen { lang } => {
+                in_code = true;
+                code_lang = lang.to_string();
+                code_lines.clear();
+            }
+            BlockLine::CodeFenceClose => {
+                in_code = false;
+                container = container.child(render_code_block(&code_lang, &code_lines, line_idx, p));
+                code_lang.clear();
+                code_lines.clear();
+            }
+            BlockLine::CodeLine(code) => code_lines.push(code.to_string()),
+            BlockLine::Rule => {
+                container = container.child(div().h(px(1.0)).w_full().my_2().bg(hex(p.border_subtle)));
+            }
+            BlockLine::Heading { level, text, content_offset } => {
+                container = container.child(render_heading(level, text, line_start + content_offset, skipped, line_idx, p));
+            }
+            BlockLine::Quote { text, content_offset } => {
+                container = container.child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .my_1()
+                        .pl_3()
+                        .py_1()
+                        .border_l_3()
+                        .border_color(hex(p.accent_foreground))
+                        .bg(hex(p.surface))
+                        .rounded_r(px(6.0))
+                        .text_size(px(14.5))
+                        .text_color(hex(p.secondary_foreground))
+                        .child(render_line_segments(text, line_start + content_offset, skipped, line_idx, p)),
+                );
+            }
+            BlockLine::Task { indent, checked, text, content_offset } => {
+                let marker = div()
+                    .text_color(hex(if checked { p.accent_foreground } else { p.secondary_foreground }))
+                    .child(if checked { "☑" } else { "☐" });
+                container = container.child(render_list_row(indent, marker, checked, text, line_start + content_offset, skipped, line_idx, p));
+            }
+            BlockLine::Bullet { indent, text, content_offset } => {
+                let marker = div().text_color(hex(p.accent_foreground)).child("•");
+                container = container.child(render_list_row(indent, marker, false, text, line_start + content_offset, skipped, line_idx, p));
+            }
+            BlockLine::Ordered { indent, prefix, text, content_offset } => {
+                let marker = div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(hex(p.accent_foreground))
-                    .mt_1p5()
-                    .mb_1()
-                    .child(render_line_segments(
-                        rest,
-                        line_start + 4,
-                        skipped,
-                        line_idx,
-                        p,
-                    )),
-            );
-        } else if let Some(rest) = line.strip_prefix("> ") {
-            container = container.child(
-                div()
-                    .my_1()
-                    .pl_3()
-                    .py_1()
-                    .border_l_3()
-                    .border_color(hex(p.accent_foreground))
-                    .bg(hex(p.surface))
-                    .rounded_r(px(6.0))
-                    .text_size(px(15.0))
-                    .text_color(hex(p.secondary_foreground))
-                    .child(render_line_segments(
-                        rest,
-                        line_start + 2,
-                        skipped,
-                        line_idx,
-                        p,
-                    )),
-            );
-        } else if let Some(rest) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) {
-            container = container.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_start()
-                    .gap_2()
-                    .pl_3()
-                    .mb_1()
-                    .text_size(px(15.0))
-                    .text_color(hex(p.foreground))
-                    .child(div().text_color(hex(p.accent_foreground)).child("•"))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(render_line_segments(
-                                rest,
-                                line_start + 2,
-                                skipped,
-                                line_idx,
-                                p,
-                            )),
-                    ),
-            );
-        } else if let Some((prefix, rest)) = split_ordered_list(line) {
-            let prefix_len = prefix.len();
-            container = container.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_start()
-                    .gap_2()
-                    .pl_3()
-                    .mb_1()
-                    .text_size(px(15.0))
-                    .text_color(hex(p.foreground))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(hex(p.accent_foreground))
-                            .child(prefix.trim_end().to_string()),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(render_line_segments(
-                                rest,
-                                line_start + prefix_len,
-                                skipped,
-                                line_idx,
-                                p,
-                            )),
-                    ),
-            );
-        } else if line.trim().is_empty() {
-            container = container.child(div().h(px(8.0)));
-        } else {
-            container = container.child(
-                div()
-                    .mb_1p5()
-                    .text_size(px(15.0))
-                    .text_color(hex(p.foreground))
-                    .child(render_line_segments(line, line_start, skipped, line_idx, p)),
-            );
+                    .child(prefix.trim_end().to_string());
+                container = container.child(render_list_row(indent, marker, false, text, line_start + content_offset, skipped, line_idx, p));
+            }
+            BlockLine::Blank => container = container.child(div().h(px(8.0))),
+            BlockLine::Paragraph { text, content_offset } => {
+                container = container.child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .mb_1p5()
+                        .text_size(px(15.0))
+                        .text_color(hex(p.foreground))
+                        .child(render_line_segments(text, line_start + content_offset, skipped, line_idx, p)),
+                );
+            }
         }
+    }
+
+    if in_code && !code_lines.is_empty() {
+        container = container.child(render_code_block(&code_lang, &code_lines, 999_999, p));
     }
 
     container
 }
 
-fn split_ordered_list(line: &str) -> Option<(&str, &str)> {
-    let dot_idx = line.find(". ")?;
-    if dot_idx == 0 || !line[..dot_idx].chars().all(|c| c.is_ascii_digit()) {
-        return None;
+fn render_list_row(
+    indent: usize,
+    marker: Div,
+    struck: bool,
+    text: &str,
+    start_offset: usize,
+    skipped: &[SkippedRange],
+    line_idx: usize,
+    p: Palette,
+) -> Div {
+    let pad_left = px(12.0 + (indent.min(4) as f32) * 16.0);
+    div()
+        .w_full()
+        .min_w_0()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap_2()
+        .pl(pad_left)
+        .mb_1()
+        .text_size(px(15.0))
+        .text_color(hex(p.foreground))
+        .child(marker)
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .when(struck, |d| d.line_through().opacity(0.72))
+                .child(render_line_segments(text, start_offset, skipped, line_idx, p)),
+        )
+}
+
+fn render_heading(
+    level: u8,
+    text: &str,
+    start_offset: usize,
+    skipped: &[SkippedRange],
+    line_idx: usize,
+    p: Palette,
+) -> Div {
+    let size = match level {
+        1 => 24.0,
+        2 => 20.0,
+        3 => 16.5,
+        4 => 15.0,
+        _ => 14.0,
+    };
+    let color = if level == 3 { p.accent_foreground } else { p.foreground };
+    let mut heading = div()
+        .w_full()
+        .min_w_0()
+        .text_size(px(size))
+        .font_weight(if level == 1 { FontWeight::BOLD } else { FontWeight::SEMIBOLD })
+        .text_color(hex(color))
+        .mt_2()
+        .mb_1();
+    if level <= 2 {
+        heading = heading.pb_1().border_b_1().border_color(hex(p.border_subtle));
     }
-    Some((&line[..dot_idx + 2], &line[dot_idx + 2..]))
+    heading.child(render_line_segments(text, start_offset, skipped, line_idx, p))
+}
+
+fn render_code_block(lang: &str, lines: &[String], line_idx: usize, p: Palette) -> Div {
+    let mut card = div()
+        .w_full()
+        .min_w_0()
+        .my_1p5()
+        .p_3()
+        .rounded(px(8.0))
+        .bg(hex(p.surface_raised))
+        .border_1()
+        .border_color(hex(p.border_subtle))
+        .flex()
+        .flex_col()
+        .gap_1p5();
+    if !lang.is_empty() {
+        card = card.child(
+            div()
+                .text_size(px(10.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(hex(p.accent_foreground))
+                .child(lang.to_string()),
+        );
+    }
+    card.child(
+        div()
+            .w_full()
+            .min_w_0()
+            .font_family("Consolas")
+            .text_size(px(13.0))
+            .text_color(hex(p.foreground))
+            .child(SelectableText::new(("md-codeblock", line_idx), lines.join("\n"))),
+    )
 }
 
 fn render_line_segments(
@@ -211,7 +223,7 @@ fn render_line_segments(
         return render_inline_markdown(text, line_idx, 0, p);
     }
 
-    let mut row = div().flex().flex_row().flex_wrap().items_baseline().gap_0p5();
+    let mut row = div().w_full().min_w_0().flex().flex_row().flex_wrap().items_baseline().gap_0p5();
     let mut current = start_offset;
     let mut seg_idx = 0usize;
 
@@ -234,10 +246,7 @@ fn render_line_segments(
                     .border_color(hex(p.skipped))
                     .text_color(hex(p.skipped))
                     .line_through()
-                    .child(SelectableText::new(
-                        ("md-skip", line_idx * 1000 + seg_idx),
-                        slice.to_string(),
-                    )),
+                    .child(SelectableText::new(("md-skip", line_idx * 1000 + seg_idx), slice.to_string())),
             );
             seg_idx += 1;
             current = e;
@@ -245,8 +254,7 @@ fn render_line_segments(
     }
 
     if current < end_offset {
-        let slice = &text[current - start_offset..];
-        row = row.child(render_inline_markdown(slice, line_idx, seg_idx, p));
+        row = row.child(render_inline_markdown(&text[current - start_offset..], line_idx, seg_idx, p));
     }
 
     row
@@ -255,110 +263,46 @@ fn render_line_segments(
 fn render_inline_markdown(text: &str, line_idx: usize, seg_idx: usize, p: Palette) -> Div {
     let tokens = tokenize_inline(text);
     if tokens.len() == 1 && matches!(tokens[0].0, InlineKind::Plain) {
-        return div().child(SelectableText::new(
-            ("md-plain", line_idx * 1000 + seg_idx),
-            tokens[0].1.clone(),
-        ));
+        return div()
+            .w_full()
+            .min_w_0()
+            .child(SelectableText::new(("md-plain", line_idx * 1000 + seg_idx), tokens[0].1.clone()));
     }
 
-    let mut row = div().flex().flex_row().flex_wrap().items_baseline();
-    for (tok_idx, (kind, content)) in tokens.into_iter().enumerate() {
-        let el_id = ("md-tok", line_idx * 100_000 + seg_idx * 100 + tok_idx);
-        let item = match kind {
-            InlineKind::Plain => div().child(SelectableText::new(el_id, content)),
-            InlineKind::Bold => div()
-                .font_weight(FontWeight::BOLD)
-                .child(SelectableText::new(el_id, content)),
-            InlineKind::Italic => div()
-                .italic()
-                .child(SelectableText::new(el_id, content)),
-            InlineKind::Code => div()
-                .px_1p5()
-                .mx_0p5()
-                .rounded(px(4.0))
-                .bg(hex(p.surface_raised))
-                .border_1()
-                .border_color(hex(p.border_subtle))
-                .text_color(hex(p.accent_foreground))
-                .font_family("Consolas")
-                .child(SelectableText::new(el_id, content)),
-            InlineKind::Strike => div()
-                .line_through()
-                .opacity(0.65)
-                .child(SelectableText::new(el_id, content)),
-            InlineKind::Link => div()
-                .text_color(hex(p.accent_foreground))
-                .underline()
-                .child(SelectableText::new(el_id, content)),
-        };
-        row = row.child(item);
-    }
-    row
-}
-
-fn tokenize_inline(text: &str) -> Vec<(InlineKind, String)> {
-    let mut out = Vec::new();
-    let mut rest = text;
-
-    while !rest.is_empty() {
-        if let Some((before, inner, after)) = find_delim(rest, "`", "`") {
-            push_plain(&mut out, before);
-            out.push((InlineKind::Code, inner.to_string()));
-            rest = after;
-        } else if let Some((before, inner, after)) = find_delim(rest, "**", "**") {
-            push_plain(&mut out, before);
-            out.push((InlineKind::Bold, inner.to_string()));
-            rest = after;
-        } else if let Some((before, inner, after)) = find_delim(rest, "~~", "~~") {
-            push_plain(&mut out, before);
-            out.push((InlineKind::Strike, inner.to_string()));
-            rest = after;
-        } else if let Some((before, inner, after)) = find_link(rest) {
-            push_plain(&mut out, before);
-            out.push((InlineKind::Link, inner.to_string()));
-            rest = after;
-        } else if let Some((before, inner, after)) = find_delim(rest, "*", "*") {
-            push_plain(&mut out, before);
-            out.push((InlineKind::Italic, inner.to_string()));
-            rest = after;
-        } else {
-            push_plain(&mut out, rest);
-            break;
+    let mut row = div().w_full().min_w_0().flex().flex_row().flex_wrap().items_baseline();
+    let mut word_counter = 0usize;
+    for (kind, content) in tokens {
+        if matches!(kind, InlineKind::Code) {
+            let el_id = ("md-tok", line_idx * 1_000_000 + seg_idx * 10_000 + word_counter);
+            word_counter += 1;
+            row = row.child(
+                div()
+                    .px_1p5()
+                    .mx_0p5()
+                    .rounded(px(4.0))
+                    .bg(hexa(p.accent, 0.10))
+                    .border_1()
+                    .border_color(hexa(p.accent_foreground, 0.25))
+                    .text_color(hex(p.accent_foreground))
+                    .font_family("Consolas")
+                    .child(SelectableText::new(el_id, content)),
+            );
+            continue;
+        }
+        for chunk in split_wrap_words(&content) {
+            let el_id = ("md-tok", line_idx * 1_000_000 + seg_idx * 10_000 + word_counter);
+            word_counter += 1;
+            let item = match kind {
+                InlineKind::Plain => div().child(SelectableText::new(el_id, chunk)),
+                InlineKind::Bold => div().font_weight(FontWeight::BOLD).child(SelectableText::new(el_id, chunk)),
+                InlineKind::Italic => div().italic().child(SelectableText::new(el_id, chunk)),
+                InlineKind::BoldItalic => div().font_weight(FontWeight::BOLD).italic().child(SelectableText::new(el_id, chunk)),
+                InlineKind::Strike => div().line_through().opacity(0.65).child(SelectableText::new(el_id, chunk)),
+                InlineKind::Link => div().text_color(hex(p.accent_foreground)).underline().child(SelectableText::new(el_id, chunk)),
+                InlineKind::Code => div(),
+            };
+            row = row.child(item);
         }
     }
-
-    if out.is_empty() {
-        out.push((InlineKind::Plain, String::new()));
-    }
-    out
-}
-
-fn push_plain(out: &mut Vec<(InlineKind, String)>, text: &str) {
-    if !text.is_empty() {
-        out.push((InlineKind::Plain, text.to_string()));
-    }
-}
-
-fn find_delim<'a>(text: &'a str, open: &str, close: &str) -> Option<(&'a str, &'a str, &'a str)> {
-    let start = text.find(open)?;
-    let after_open = &text[start + open.len()..];
-    let end = after_open.find(close)?;
-    if end == 0 {
-        return None;
-    }
-    Some((
-        &text[..start],
-        &after_open[..end],
-        &after_open[end + close.len()..],
-    ))
-}
-
-fn find_link(text: &str) -> Option<(&str, &str, &str)> {
-    let open = text.find('[')?;
-    let after_open = &text[open + 1..];
-    let mid = after_open.find("](")?;
-    let label = &after_open[..mid];
-    let after_mid = &after_open[mid + 2..];
-    let close = after_mid.find(')')?;
-    Some((&text[..open], label, &after_mid[close + 1..]))
+    row
 }

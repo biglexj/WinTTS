@@ -90,8 +90,12 @@ pub fn apply_theme(palette: Palette, cx: &mut App) {
         };
         theme.apply_semantic_tokens(&tokens);
         theme.font_size = px(14.0);
+        let slider_thumb = hex(if palette.dark { 0xF8FAFC } else { 0xFFFFFF });
         theme.slider_bar = hex(palette.accent);
-        theme.slider_thumb = hex(palette.accent);
+        theme.slider_thumb = slider_thumb;
+        theme.tokens.slider_bar = hex(palette.accent).into();
+        theme.tokens.slider_thumb = slider_thumb.into();
+        theme.ring = hexa(palette.accent, 0.45);
         theme.title_bar = hex(palette.background);
         theme.title_bar_border = hex(palette.border_subtle);
         theme.secondary_hover = hex(palette.surface_hover);
