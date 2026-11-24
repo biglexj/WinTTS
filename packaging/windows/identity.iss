@@ -30,7 +30,7 @@
 #endif
 ; Icono oficial del producto (recurso real del repo, no un PNG renombrado).
 #ifndef MyAppIconSource
-  #define MyAppIconSource "..\..\Image\app_icon.ico"
+  #define MyAppIconSource "..\..\assets\branding\icons\icon.ico"
 #endif
 ; Tema automatico: oscuro o claro segun la configuracion de Windows.
 #ifndef MyAppTheme

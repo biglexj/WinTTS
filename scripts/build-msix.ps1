@@ -1,4 +1,4 @@
-﻿# Genera un paquete MSIX x64 autocontenido para WinTTS (Rust + Tauri 2.0 Edition).
+﻿# Genera un paquete MSIX x64 autocontenido para WinTTS (Rust + GPUI Edition).
 # Autor: biglexj (2026)
 
 [CmdletBinding()]
@@ -11,9 +11,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$manifestSource = Join-Path $projectRoot "Package.appxmanifest"
+$manifestSource = Join-Path $projectRoot "packaging\msix\Package.appxmanifest"
 $releaseDir = Join-Path $projectRoot "release"
-$temporaryRoot = Join-Path $projectRoot "obj\msix"
+$temporaryRoot = Join-Path $projectRoot "target\msix-stage"
 $packageDir = Join-Path $temporaryRoot "package"
 
 function Get-LatestWindowsSdkTool {
@@ -40,7 +40,7 @@ function Get-LatestWindowsSdkTool {
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  WinTTS v$Version — Generador de Paquete MSIX" -ForegroundColor Cyan
-Write-Host "  Plataforma: Rust + Tauri 2.0 (Microsoft Store)" -ForegroundColor Cyan
+Write-Host "  Plataforma: Rust + GPUI (Microsoft Store)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -95,8 +95,8 @@ $manifest.Package.Identity.Version = $packageVersion
 $manifest.Package.Applications.Application.Executable = "wintts.exe"
 $manifest.Save((Join-Path $packageDir "AppxManifest.xml"))
 
-# Copiar carpeta Image con logos
-$imageSource = Join-Path $projectRoot "Image"
+# Copiar logos de tienda hacia Image/ dentro del contenedor MSIX
+$imageSource = Join-Path $projectRoot "assets\marketing\store"
 $imageDest = Join-Path $packageDir "Image"
 if (Test-Path -LiteralPath $imageSource) {
     Copy-Item -LiteralPath $imageSource -Destination $imageDest -Recurse -Force

@@ -2,7 +2,7 @@
 trigger: always_on
 ---
 
-# 📁 Regla de Estructura de Carpetas — WinTTS (Rust + Tauri 2.0)
+# 📁 Regla de Estructura de Carpetas — WinTTS (Rust + GPUI)
 
 > [!CAUTION]
 > Esta regla es **CRÍTICA y no negociable**. Todo nuevo archivo, carpeta o módulo creado por el agente DEBE seguir esta convención.
@@ -15,25 +15,13 @@ WinTTS/                              # Raíz del repositorio
 ├── Cargo.toml                      # Manifiesto principal de Rust + GPUI
 ├── build.rs                        # Icono de Windows y versión GPUI
 ├── app.rc                          # Recurso de icono Windows
-├── src/                            # Aplicación nativa Rust + GPUI
+├── src/                            # Aplicación nativa Rust + GPUI (3 capas estrictas)
 │   ├── main.rs                     # Punto de entrada y ventana GPUI
-│   ├── lib.rs                      # Exportaciones del crate
-│   ├── models/                     # Modelos de datos y catálogo Piper
-│   ├── theme/                      # Paletas Aurora / Clásico y adaptador gpui-kit
-│   ├── services/                   # tts, audio_player, piper, preprocessor, document, config, dialog
-│   └── ui/                         # Vistas y componentes GPUI (< 400 líneas)
-│       ├── title_bar.rs
-│       ├── sidebar.rs
-│       ├── voice_selector.rs
-│       ├── editor.rs
-│       ├── markdown_view.rs
-│       ├── status_bar.rs
-│       ├── drop_overlay.rs
-│       ├── about_modal.rs
-│       └── settings/
-├── archivado/                      # Código legacy C#/WPF archivado
+│   ├── lib.rs                      # Exportaciones del crate (features, platform, ui)
+│   ├── features/                   # Dominios de negocio: document/, piper/, speech/, updates/
+│   ├── platform/                   # config.rs, dialog.rs, modal_backdrop.rs
+│   └── ui/                         # Vista raíz (app.rs, *_ops.rs), theme/, components/ y modals/
 ├── docs/                           # Documentación técnica
-├── Image/                          # Iconos e imágenes del producto
 ├── assets/                         # Recursos de branding y tokens empaquetados
 ├── process/                        # Procesos de trabajo (active/, completed/, archive/)
 ├── release/                        # Artefactos de compilación y empaquetado (EXE, MSIX, SHA-256)

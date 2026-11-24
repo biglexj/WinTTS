@@ -137,7 +137,7 @@ export async function publishWinTTS(args: string[] = Bun.argv.slice(2)): Promise
 
     if (isPlan) {
         console.log(`[Plan de Publicación (--plan)]`);
-        console.log(`1. Validar coherencia de versión (${version}) en package.json, tauri.conf.json y Cargo.toml.`);
+        console.log(`1. Validar coherencia de versión (${version}) en Cargo.toml.`);
         console.log(`2. Comprobar estado limpio de Git y sincronización con origin.`);
         console.log(`3. Validar presencia e integridad de artefactos en release/:`);
         console.log(`   - WinTTS-Setup-${version}.exe (Instalador Oficial Inno Setup)`);

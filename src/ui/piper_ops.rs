@@ -1,9 +1,9 @@
-use crate::models::{
-    DEFAULT_PIPER_MODEL_ID, PIPER_POPULAR_MODELS, PiperDownloadProgress, PiperEngineProgress,
+use crate::features::piper::{
+    self, DEFAULT_PIPER_MODEL_ID, PIPER_POPULAR_MODELS, PiperDownloadProgress, PiperEngineProgress,
 };
-use crate::services::{config, dialog, piper};
-use crate::theme::adapter::apply_theme;
+use crate::platform::{config, dialog};
 use crate::ui::app::WinTtsApp;
+use crate::ui::theme::adapter::apply_theme;
 use gpui_kit::*;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use std::time::Duration;
@@ -44,12 +44,6 @@ impl WinTtsApp {
         self.open_voice_dropdown = None;
         self.settings_modal.sync_from(&self.app_settings, window, cx);
         self.settings_modal.is_open = true;
-        cx.notify();
-    }
-
-    pub fn open_about(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.open_voice_dropdown = None;
-        self.is_about_open = true;
         cx.notify();
     }
 
@@ -228,8 +222,8 @@ impl WinTtsApp {
         let models_dir = config::effective_piper_models_dir(&self.app_settings.piper_models_dir);
         let model_dest = format!("{models_dir}\\{}.onnx", model.id);
         let config_dest = format!("{models_dir}\\{}.onnx.json", model.id);
-        let model_url = crate::models::piper_model_url(&model);
-        let config_url = crate::models::piper_config_url(&model);
+        let model_url = crate::features::piper::piper_model_url(&model);
+        let config_url = crate::features::piper::piper_config_url(&model);
 
         self.piper_error = None;
         let total = (model.size_mb * 1024.0 * 1024.0) as u64;

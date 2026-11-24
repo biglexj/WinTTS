@@ -16,14 +16,13 @@ WinTTS/
 ├── assets/
 │   ├── branding/            # Iconos del producto
 │   └── tokens/              # Copia literal de biglex-app-base.json (Aurora 1.0.0)
-├── src/                     # Aplicación nativa Rust + GPUI
+├── src/                     # Aplicación nativa Rust + GPUI (3 capas estrictas)
 │   ├── main.rs              # Ventana principal, atajos y bucle GPUI
-│   ├── lib.rs               # Exportaciones del crate
-│   ├── models/              # Tipos, catálogo Piper y ajustes
-│   ├── theme/               # Paletas Aurora / Clásico y adaptador a gpui-kit
-│   ├── services/            # tts, audio_player, piper, preprocessor, document, config, dialog
-│   └── ui/                  # Componentes GPUI (< 400 líneas): title_bar, sidebar, editor,
-│                            # voice_selector, status_bar, drop_overlay, about_modal, settings/
+│   ├── lib.rs               # Exportaciones del crate (features, platform, ui)
+│   ├── features/            # Dominios de negocio: document/, piper/, speech/, updates/
+│   ├── platform/            # Configuración local, diálogos Win32 y modal_backdrop
+│   └── ui/                  # Presentación GPUI (< 400 líneas): app, *_ops, theme/,
+│                            # components/ (editor, sidebar, etc.) y modals/ (about, settings/)
 ├── scripts/                 # Implementación de las tareas
 │   ├── mise-task.ts         # Despachador único de Mise
 │   ├── build-exe.ps1        # Ejecutable portable
@@ -36,15 +35,14 @@ WinTTS/
 │   └── winget/              # Manifiestos WinGet preparados y pendientes de publicar
 ├── docs/                    # Documentación técnica del producto
 ├── process/                 # Procesos planificados y su trazabilidad
-├── release/                 # Artefactos generados (no versionado)
-└── archivado/               # Empaquetado .NET/WPF anterior, conservado como referencia
+└── release/                 # Artefactos generados (no versionado)
 ```
 
 ## Responsabilidades
 
-- **Interfaz (`src/ui/`)**: presentación GPUI, tema Aurora/Clásico y despacho de acciones locales.
-- **Servicios (`src/services/`)**: síntesis Windows SpeechSynthesis (`tts.rs`), reproducción nativa `cpal` (`audio_player.rs`), motor neuronal opcional (`piper/`), preprocesamiento Markdown/SSML (`preprocessor.rs`), documentos (`document.rs`), configuración (`config.rs`) y diálogos nativos (`dialog.rs`).
-- **Temas (`src/theme/`)**: tokens estandarizados Aurora (`biglex-app-base.json` v1.0.0) y Clásico original de WinTTS, adaptados a `gpui-kit`.
+- **Dominios (`src/features/`)**: procesamiento de documentos y Markdown (`document/`), motor neuronal opcional (`piper/`), síntesis Windows SpeechSynthesis y reproducción `cpal` (`speech/`), y comprobación de versiones (`updates/`).
+- **Plataforma (`src/platform/`)**: persistencia en AppData (`config.rs`), selectores Win32 aislados (`dialog.rs`) y captura desenfocada para modales (`modal_backdrop.rs`).
+- **Interfaz (`src/ui/`)**: composición principal (`app.rs`, `app_init.rs`, `doc_ops.rs`, `piper_ops.rs`, `speech_ops.rs`), paletas Aurora/Clásico en `src/ui/theme/`, componentes en `src/ui/components/` y modales en `src/ui/modals/`.
 - **Scripts**: toda la automatización ejecutable vive en `scripts/`. La raíz no contiene lanzadores ni scripts.
 - **Artefactos**: `target/` y `release/` son generados y no se versionan.
 

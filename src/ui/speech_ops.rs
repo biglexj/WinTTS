@@ -1,5 +1,7 @@
-use crate::models::{PIPER_POPULAR_MODELS, PlaybackState, SystemVoice, VoiceProvider};
-use crate::services::{config, document, piper, preprocessor, tts};
+use crate::features::document::{self, preprocessor};
+use crate::features::piper::{self, PIPER_POPULAR_MODELS};
+use crate::features::speech::{PlaybackState, SystemVoice, VoiceProvider, tts};
+use crate::platform::config;
 use crate::ui::app::WinTtsApp;
 use gpui_kit::base::TextSelection;
 use gpui_kit::*;

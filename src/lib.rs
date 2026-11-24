@@ -1,4 +1,3 @@
-pub mod models;
-pub mod services;
-pub mod theme;
+pub mod features;
+pub mod platform;
 pub mod ui;

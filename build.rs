@@ -11,7 +11,7 @@ const PACKAGES: &[(&str, &str)] = &[
 fn main() {
     println!("cargo:rerun-if-changed=Cargo.lock");
     println!("cargo:rerun-if-changed=app.rc");
-    println!("cargo:rerun-if-changed=Image/app_icon.ico");
+    println!("cargo:rerun-if-changed=assets/branding/icons/icon.ico");
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         embed_resource::compile("app.rc", embed_resource::NONE)

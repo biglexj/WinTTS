@@ -1,2 +1,2 @@
 // GPUI carga el recurso de icono 1 para la ventana y la barra de tareas.
-1 ICON "Image/app_icon.ico"
+1 ICON "assets/branding/icons/icon.ico"

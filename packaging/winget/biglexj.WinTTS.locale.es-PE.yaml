@@ -19,15 +19,13 @@ Moniker: wintts
 Agreements:
   - AgreementLabel: wintts
   - AgreementLabel: tts
-ReleaseNotes: WinTTS 2.0 reescrito en Rust + Tauri 2.0 con React 19, motor de voz neural Piper real, guardar y abrir documentos, exportacion WAV corregida e instalador propio de Windows (Inno Setup) en español, con instalacion por usuario sin elevacion, interfaz de entrada unica y diseno moderno claro/oscuro automatico.
+ReleaseNotes: WinTTS 2.0 nativo en Rust + GPUI, con tema Aurora y Clásico, motor de voz neural Piper real, guardar y abrir documentos, exportación WAV/MP3 e instalador propio de Windows (Inno Setup) en español por usuario sin elevación.
 ReleaseNotesUrl: https://github.com/biglexj/WinTTS/blob/main/RELEASE_NOTES.md
 InstallationNotes: |
   ✨ Instalación por usuario: no requiere permisos de administrador.
   📂 Se instala en %LOCALAPPDATA%\Programs\WinTTS
   🔗 Repositorio: https://github.com/biglexj/WinTTS
   👤 Desarrollador: biglexj
-
-  💡 Requisito previo: Microsoft Edge WebView2 Runtime (preinstalado en Windows 11
-  y en Windows 10 actualizado). El instalador no incluye el bootstrapper.
+  🚀 Aplicación nativa Rust + GPUI sin dependencia de WebView2.
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0

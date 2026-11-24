@@ -1,21 +1,9 @@
 # Rust / GPUI
 target/
 
-# Legacy .NET / WPF
-/bin/
-/obj/
+# Artefactos locales y temporales
 /publish/
 /release/
-/.vs/
-
-# Artefactos de compilacion del legacy archivado (fuente si; binarios no)
-/archivado/bin/
-/archivado/obj/
-/archivado/WinTTS.Tests/bin/
-/archivado/WinTTS.Tests/obj/
-/archivado/test/
-
-# Carpetas temporales y de pruebas
 /test/
 /scratch/
 

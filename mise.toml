@@ -23,7 +23,7 @@ file = "scripts/mise-task.ts"
 
 [tasks.release]
 raw_args = true
-description = "Generar instalador oficial Inno Setup en release/ sin publicar"
+description = "Generar instalador oficial Inno Setup (.exe) y paquete Store (.msix) en release/ sin publicar"
 file = "scripts/mise-task.ts"
 
 [tasks.publish]

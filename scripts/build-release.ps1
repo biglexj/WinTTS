@@ -1,4 +1,4 @@
-﻿# Script Maestro de Publicación y Empaquetado — WinTTS (Rust + Tauri 2.0).
+﻿# Script Maestro de Publicación y Empaquetado — WinTTS (Rust + GPUI).
 # Genera Instalador Oficial Inno Setup (.exe), Paquete de Microsoft Store (.msix),
 # Hashes SHA-256 (SHA256SUMS.txt), Metadatos (BUILD_INFO.json) y Manifiestos WinGet.
 # Autor: biglexj (2026)
@@ -20,7 +20,7 @@ $buildMsixScript = Join-Path $PSScriptRoot "build-msix.ps1"
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  🚀 WinTTS v$Version — Flujo Completo de Release" -ForegroundColor Cyan
-Write-Host "  Plataforma: Rust + Tauri 2.0 / Windows x64" -ForegroundColor Cyan
+Write-Host "  Plataforma: Rust + GPUI / Windows x64" -ForegroundColor Cyan
 Write-Host "  Canales: Inno Setup (.exe) + Microsoft Store (.msix)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""

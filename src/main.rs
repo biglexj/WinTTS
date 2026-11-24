@@ -2,10 +2,10 @@
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::*;
-use wintts_lib::ui::WinTtsApp;
 use wintts_lib::ui::app::{
-    OpenDocument, PlayPauseAction, SaveDocument, SaveDocumentAs, StopAction,
+    OpenDocument, PlayPauseAction, SaveDocument, SaveDocumentAs, StopAction, WinTtsApp,
 };
+use wintts_lib::ui::icons::WinTtsAssets;
 
 fn main() {
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -20,7 +20,7 @@ fn main() {
     });
 
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::AllAssets)
+        .with_assets(WinTtsAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
             cx.bind_keys([

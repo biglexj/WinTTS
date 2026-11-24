@@ -1,4 +1,4 @@
-﻿# Genera el ejecutable portable de WinTTS en Release (Rust + Tauri 2.0).
+﻿# Genera el ejecutable portable de WinTTS en Release (Rust + GPUI).
 # Autor: biglexj (2026)
 
 [CmdletBinding()]
@@ -13,7 +13,7 @@ $releaseDir = Join-Path $projectRoot "release"
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  WinTTS v$Version — Generador de Ejecutable Portable" -ForegroundColor Cyan
-Write-Host "  Plataforma: Rust + Tauri 2.0 (Windows x64)" -ForegroundColor Cyan
+Write-Host "  Plataforma: Rust + GPUI (Windows x64)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""
 

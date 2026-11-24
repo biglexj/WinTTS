@@ -8,9 +8,8 @@
       1. Verifica que los archivos de empaquetado no caen en rutas ignoradas
          por .gitignore (git check-ignore -v).
       2. Regenera packaging\windows\version.iss con la version real.
-      3. Compila la app con Tauri en Windows sin bundle (--no-bundle), de modo
-         que no se toca el empaquetado de macOS/Linux ni tauri.conf.json.
-      4. Prepara el staging con el ejecutable real y sus recursos.
+      3. Compila la app nativa Rust + GPUI en modo Release.
+      4. Prepara el staging con el ejecutable real.
       5. Invoca ISCC.exe y deja el instalador en release\.
 
     Antes de invocar ISCC.exe sincroniza la plantilla visual compartida
@@ -30,7 +29,7 @@
 #>
 [CmdletBinding()]
 param(
-    # Version a empaquetar. Por defecto, la de src-tauri\tauri.conf.json.
+    # Version a empaquetar. Por defecto, la de Cargo.toml.
     [string]$Version,
 
     # Ruta a ISCC.exe. Si se omite, se busca en la ruta conocida y luego en PATH.
@@ -165,9 +164,9 @@ function Assert-Versioned {
 }
 
 # --- Candado anti-binario-obsoleto ------------------------------------------
-# Tauri incrusta dist/ DENTRO del ejecutable. Si el .exe es mas viejo que el
-# codigo fuente o que dist/, el instalador empaqueta un binario obsoleto aunque
-# se compile "recien" y aunque dist/ este al dia. Regla de Core:
+# El ejecutable nativo Rust + GPUI incrusta los recursos de `assets/` y el
+# codigo de `src/`. Si el .exe es mas viejo que las fuentes, el instalador
+# empaqueta un binario obsoleto aunque se compile "recien". Regla de Core:
 # Docs/global/architecture/command-scripts-standard.md, principio 2.
 # SHA-256 con la API de .NET en lugar de Get-FileHash: ese cmdlet no esta
 # disponible en el modulo Microsoft.PowerShell.Utility cuando `powershell` se
@@ -234,9 +233,8 @@ function Assert-BinaryFresh {
     Write-Fail ("El ejecutable es MAS VIEJO que el codigo fuente:`n" +
                 "  ejecutable : $($exeItem.LastWriteTime.ToString('dd/MM HH:mm:ss'))  $Exe`n" +
                 "  fuente     : $($newest.Time.ToString('dd/MM HH:mm:ss'))  $rel`n`n" +
-                "Tauri incrusta dist/ dentro del ejecutable, asi que un .exe viejo publica`n" +
-                "tambien un frontend viejo aunque dist/ este al dia. Vuelve a compilar la app" +
-                ", o usa -ForceStale solo para depurar.")
+                "El binario nativo Rust + GPUI incrusta el codigo de src/ y los recursos de assets/.`n" +
+                "Vuelve a compilar la app, o usa -ForceStale solo para depurar.")
 }
 
 # Localiza ISCC.exe sin rutas absolutas: primero la copia del workspace,

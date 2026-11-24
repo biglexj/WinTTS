@@ -12,13 +12,9 @@ function readCargoVersion(path: string): string {
     return match[1];
 }
 
-function runCmdSync(cmd: string[], cwd = root): { stdout: string; stderr: string; code: number } {
-    const res = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
-    return {
-        stdout: res.stdout.toString().trim(),
-        stderr: res.stderr.toString().trim(),
-        code: res.exitCode ?? 0,
-    };
+async function run(cmd: string[], cwd = root): Promise<number> {
+    const child = Bun.spawn(cmd, { cwd, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+    return (await child.exited) ?? 0;
 }
 
 const appVersion = readCargoVersion(join(root, "Cargo.toml"));
@@ -43,32 +39,38 @@ export async function main(args = Bun.argv.slice(2)): Promise<number> {
         return 0;
     }
 
+    const legacySelector = [action, ...rest].find((arg) =>
+        ["tauri", "wpf", "dotnet", "kmp", "compose", "react"].includes(arg.toLowerCase()),
+    );
+    if (legacySelector) {
+        throw new Error(
+            `El stack '${legacySelector}' ya no convive en esta rama. La interfaz Tauri v2 + React se conserva en la rama histórica 'v-tauri'.`,
+        );
+    }
+
     const isPlan = rest.includes("--plan");
 
     if (action === "dev") {
         const cmd = ["cargo", "run"];
         console.log(`dev ${appName}\nDirectorio: ${root}\nComando: ${cmd.join(" ")}`);
         if (isPlan) return 0;
-        const child = Bun.spawn(cmd, { cwd: root, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
-        return (await child.exited) ?? 0;
+        return run(cmd);
     }
 
     if (action === "build") {
         const cmd = ["cargo", "build", "--release"];
         console.log(`build ${appName}\nDirectorio: ${root}\nComando: ${cmd.join(" ")}`);
         if (isPlan) return 0;
-        const child = Bun.spawn(cmd, { cwd: root, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
-        return (await child.exited) ?? 0;
+        return run(cmd);
     }
 
     if (action === "check") {
         const cmd = ["cargo", "check"];
         console.log(`check ${appName}\nDirectorio: ${root}\nComando: ${cmd.join(" ")}`);
         if (isPlan) return 0;
-        const res = runCmdSync(cmd);
-        if (res.code !== 0) {
-            console.error(res.stderr || res.stdout);
-            throw new Error(`Fallo en cargo check (código ${res.code})`);
+        const code = await run(cmd);
+        if (code !== 0) {
+            throw new Error(`Fallo en cargo check (código ${code})`);
         }
         return 0;
     }
@@ -77,43 +79,59 @@ export async function main(args = Bun.argv.slice(2)): Promise<number> {
         const cmd = ["cargo", "test", "--lib"];
         console.log(`test ${appName}\nDirectorio: ${root}\nComando: ${cmd.join(" ")}`);
         if (isPlan) return 0;
-        const res = runCmdSync(cmd);
-        if (res.code !== 0) {
-            console.error(res.stderr || res.stdout);
-            throw new Error(`Fallo en las pruebas unitarias (código ${res.code})`);
+        const code = await run(cmd);
+        if (code !== 0) {
+            throw new Error(`Fallo en las pruebas unitarias (código ${code})`);
         }
-        console.log(res.stdout);
         return 0;
     }
 
     if (action === "release") {
-        const psArgs = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "./scripts/build-release.ps1"];
+        const psArgs = [
+            "powershell",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "./scripts/build-release.ps1",
+        ];
         console.log(`release ${appName}\nDirectorio: ${root}\nComando: ${psArgs.join(" ")}`);
         if (isPlan) return 0;
-        const child = Bun.spawn(psArgs, { cwd: root, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
-        return (await child.exited) ?? 0;
+        return run(psArgs);
     }
 
     if (action === "publish") {
-        return publishRelease({
-            slug: "wintts",
-            appName: "WinTTS",
-            repository: "biglexj/WinTTS",
-            version: appVersion,
-            versionCode: 20000,
-            projectRoot: root,
-            primaryAssetPattern: new RegExp(`^WinTTS-Setup-${appVersion}\\.exe$`, "i"),
-            additionalAssetPatterns: [/\.msix$/i],
-            build: async (planOnly) => {
-                const psArgs = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "./scripts/build-release.ps1"];
-                if (planOnly) return 0;
-                const child = Bun.spawn(psArgs, { cwd: root, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
-                return (await child.exited) ?? 0;
+        const escapedVersion = appVersion.replaceAll(".", "\\.");
+        return publishRelease(
+            {
+                slug: "wintts",
+                appName: "WinTTS",
+                repository: "biglexj/WinTTS",
+                version: appVersion,
+                versionCode: 20000,
+                projectRoot: root,
+                primaryAssetPattern: new RegExp(`^WinTTS-Setup-${escapedVersion}\\.exe$`, "i"),
+                additionalAssetPatterns: [/\.msix$/i],
+                build: async (planOnly) => {
+                    const psArgs = [
+                        "powershell",
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        "./scripts/build-release.ps1",
+                    ];
+                    if (planOnly) return 0;
+                    return run(psArgs);
+                },
             },
-        }, rest);
+            rest,
+        );
     }
 
-    throw new Error(`Acción desconocida: ${action}. Usa mise dev, mise build, mise check, mise test, mise release o mise publish.`);
+    throw new Error(
+        `Acción desconocida: ${action}. Usa mise dev, mise build, mise check, mise test, mise release o mise publish.`,
+    );
 }
 
 if (import.meta.main) {

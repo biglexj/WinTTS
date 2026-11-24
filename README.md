@@ -1,6 +1,9 @@
 # 🎙️ WinTTS v2.0.0 (Nougat & Nugget Update) — Local Speech & Neural Reader
 
-WinTTS es una aplicación de escritorio nativa y multiplataforma construida con **Rust + Tauri 2.0**, **React 19**, **TypeScript** y **Vite**, diseñada para la síntesis de texto a voz (TTS) de forma 100% local, privada y de alto rendimiento.
+> [!NOTE]
+> **Ramas del repositorio**: **`main`** ejecuta la versión nativa actual en **Rust + GPUI** directamente con `mise dev`. La implementación previa en **Tauri 2.0 + React (`v2.0.0`)** permanece congelada en **`v-tauri`**.
+
+WinTTS es una aplicación de escritorio nativa y multiplataforma construida con **Rust + GPUI**, diseñada para la síntesis de texto a voz (TTS) de forma 100% local, privada y de alto rendimiento.
 
 Cuenta con un motor de limpieza inteligente que preprocesa sintaxis Markdown (negritas, enlaces, listas, títulos, código y comentarios HTML), omisión de emojis y exclusión dinámica de fragmentos en ámbar antes de iniciar la lectura o exportación de audio.
 
@@ -28,7 +31,7 @@ Con una estética oscura inspirada en el lenguaje de diseño de **Aurora**, la a
 
 * **Abrir y Guardar Documentos**: `Ctrl+O` abre `.md` y `.txt`, `Ctrl+S` guarda y `Ctrl+Shift+S` guarda con otro nombre. El borrador en edición se restaura al reabrir la aplicación.
 * **Arrastrar y Soltar Inteligente (Drag & Drop)**: Inserta instantáneamente archivos `.md` y `.txt` soltándolos sobre la ventana con un overlay visual elegante.
-* **Multiplataforma y Ligero**: Desarrollado sobre **Rust + Tauri 2.0**, con consumo mínimo de RAM y arranque instantáneo.
+* **Nativo y Ligero**: Desarrollado en **Rust + GPUI**, con consumo mínimo de RAM y arranque instantáneo sin WebView.
 * **Voces Locales y Neuronales**: Voces nativas del sistema y, si quieres, catálogo de voces neuronales **Piper TTS**. El motor se instala desde la propia aplicación (binario oficial verificado por hash) y la sección de voz neural solo aparece cuando está operativo.
 * **Vista Markdown Dual**: Alterna con un clic entre la previsualización renderizada y el código fuente con editor en tiempo real.
 * **Selección y Marcado de Omisiones**: Selecciona fragmentos de texto y márcalos como omitidos (resaltado en ámbar) para excluirlos de la narración y de la exportación. Las marcas se reajustan solas si editas el documento.
@@ -65,11 +68,18 @@ nada. En cuanto el motor aparece, la sección se suma sola.
 
 ---
 
+## 🌿 Ramas del repositorio
+
+- **`main` (rama activa)**: aplicación nativa **Rust + GPUI** (`src/`, `Cargo.toml`), operada directamente mediante `mise dev`, `mise check`, `mise test`, `mise build`, `mise release` y `mise publish`.
+- **`v-tauri`**: implementación anterior con **Tauri 2 + React 19**, conservada congelada en su commit de lanzamiento.
+
+---
+
 ## 🚀 Cómo Empezar
 
 ### Requisitos
-* **Node.js**: v20+ o v24+
-* **Rust**: `cargo` y `rustc` (edición 2021 o superior)
+* **Rust**: `cargo` y `rustc` (edición 2024)
+* **Bun**: para ejecutar el despachador `scripts/mise-task.ts`
 
 ### Operación con Mise (Estándar Ecosistema)
 
@@ -77,13 +87,15 @@ WinTTS implementa la interfaz universal de tareas mediante Mise:
 
 | Tarea | Propósito |
 |---|---|
-| `mise dev` | Ejecutar en modo desarrollo (`tauri:dev`). |
-| `mise build` | Compilar frontend y binario de escritorio sin generar instaladores. |
+| `mise dev` | Ejecutar en modo desarrollo (`cargo run`). |
+| `mise check` | Verificar tipos y compilación Rust (`cargo check`). |
+| `mise test` | Ejecutar las pruebas unitarias (`cargo test --lib`). |
+| `mise build` | Compilar binario de escritorio GPUI en modo Release (`cargo build --release`). |
 | `mise release` | Generar instalador oficial Inno Setup (`.exe`) y paquete Microsoft Store (`.msix`) en `release/` sin publicar. |
 | `mise publish` | Publicar en GitHub Releases (instalador `.exe` + paquete `.msix` + `SHA256SUMS.txt`) y sincronizar ficha en Aurora (`--plan` y `--check` sin escritura). |
 
 Opciones de inspección y comprobación:
-- `--plan`: Muestra el comando y las operaciones planificadas sin ejecutar procesos ni modificar el sistema (`mise dev --plan`, `mise release --plan`, `mise publish --plan`).
+- `--plan`: Muestra el comando y las operaciones planificadas sin ejecutar procesos ni modificar el sistema (`mise dev --plan`, `mise check --plan`, `mise test --plan`, `mise release --plan`, `mise publish --plan`).
 - `--check`: (para `publish`) Verifica el estado del repositorio, tags, notas y la presencia e integridad del instalador en `release/` sin publicar nada (`mise publish --check`).
 - Canal explícito `github`: `mise publish github` (omite la sincronización con la web de Aurora).
 
@@ -91,22 +103,26 @@ Opciones de inspección y comprobación:
 
 ```bash
 # Iniciar en modo desarrollo
-bun run tauri dev
+cargo run
 
-# Compilar frontend y binario nativo (sin instalador)
-bun run build:web && bun run tauri build --no-bundle
+# Verificar y probar
+cargo check
+cargo test --lib
+
+# Compilar binario nativo en Release
+cargo build --release
 
 # Generar instalador oficial de Windows (Inno Setup)
-powershell -ExecutionPolicy Bypass -File .\scripts\packaging\Build-Installer.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
 ```
 
 ---
 
 ## 🛠️ Tecnologías y Arquitectura
 
-* **Backend**: Rust 1.97+, Tauri 2.0, Regex, Hound WAV, Windows SpeechSynthesis / Cross-platform APIs.
-* **Frontend**: React 19, TypeScript, Vite 6, Vanilla CSS con variables semánticas, Lucide Icons.
-* **Código Legacy**: Versionado histórico conservado en `archivado/`.
+* **Interfaz y Runtime**: Rust (edición 2024), GPUI (`gpui-kit`), Tokio, Reqwest, SemVer.
+* **Síntesis y Audio**: Windows SpeechSynthesis, motor neuronal opcional Piper TTS, `cpal`, Hound WAV, Media Foundation.
+* **Código Legacy**: Edición Tauri 2 + React 19 preservada y congelada en la rama histórica `v-tauri`.
 
 ---
 

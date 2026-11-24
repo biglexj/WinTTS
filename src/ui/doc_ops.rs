@@ -1,6 +1,10 @@
-use crate::models::VoiceProvider;
-use crate::services::{config, dialog, document, piper, preprocessor, tts};
+use crate::features::document::{self, preprocessor};
+use crate::features::piper;
+use crate::features::speech::{VoiceProvider, tts};
+use crate::features::updates::{self, UpdateOutcome, UpdateState};
+use crate::platform::{config, dialog};
 use crate::ui::app::WinTtsApp;
+use crate::ui::modals::about_modal::APP_VERSION;
 use gpui_kit::*;
 use std::path::Path;
 
@@ -205,6 +209,67 @@ impl WinTtsApp {
                 }
                 cx.notify();
             });
+        })
+        .detach();
+    }
+
+    pub fn open_about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_voice_dropdown = None;
+        self.about_backdrop = crate::platform::modal_backdrop::capture(window);
+        self.is_about_open = true;
+        cx.notify();
+    }
+
+    pub fn close_about(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        self.is_about_open = false;
+        self.about_backdrop = None;
+        cx.notify();
+    }
+
+    pub fn check_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
+        if matches!(self.update_state, UpdateState::Checking) {
+            return;
+        }
+        self.update_state = UpdateState::Checking;
+        if manual {
+            self.update_toast = None;
+        }
+        cx.notify();
+        let task = self.runtime.spawn(updates::check(APP_VERSION));
+        cx.spawn(async move |this, cx| {
+            let outcome = task
+                .await
+                .unwrap_or_else(|_| Err("Se interrumpió la consulta.".into()));
+            let show_toast = manual
+                && match &outcome {
+                    Ok(UpdateOutcome::Current(_)) => true,
+                    Ok(UpdateOutcome::Ahead(_)) => !cfg!(debug_assertions),
+                    _ => false,
+                };
+            let mut active_nonce = None;
+            let _ = this.update(cx, |this, cx| {
+                this.update_state = match outcome {
+                    Ok(res) => UpdateState::Done(res),
+                    Err(err) => UpdateState::Failed(err),
+                };
+                if show_toast {
+                    this.toast_nonce += 1;
+                    active_nonce = Some(this.toast_nonce);
+                    this.update_toast = Some("No se han encontrado actualizaciones".into());
+                }
+                cx.notify();
+            });
+            if let Some(nonce) = active_nonce {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(4))
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    if this.toast_nonce == nonce {
+                        this.update_toast = None;
+                        cx.notify();
+                    }
+                });
+            }
         })
         .detach();
     }

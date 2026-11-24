@@ -1,7 +1,8 @@
-use crate::models::{DocumentStats, SpeechSettings};
-use crate::services::{config, document};
-use crate::theme::adapter::apply_theme;
+use crate::features::document::{self, DocumentStats};
+use crate::features::speech::SpeechSettings;
+use crate::platform::config;
 use crate::ui::app::{WinTtsApp, is_dark_appearance};
+use crate::ui::theme::adapter::apply_theme;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{SliderEvent, SliderState};
 use gpui_kit::*;

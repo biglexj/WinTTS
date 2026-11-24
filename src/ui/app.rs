@@ -1,20 +1,20 @@
-use crate::models::{
-    AppSettings, DocumentStats, PiperDownloadProgress, PiperEngineProgress, PiperModelFile,
-    PlaybackState, SkippedRange, SpeechSettings, SystemVoice, VoiceProvider,
-};
-use crate::services::audio_player::AudioPlayer;
-use crate::services::{config, tts};
-use crate::theme::Palette;
-use crate::theme::adapter::{apply_theme, hex};
-use crate::ui::about_modal::render_about_modal;
+use crate::features::document::{DocumentStats, SkippedRange};
+use crate::features::piper::{PiperDownloadProgress, PiperEngineProgress, PiperModelFile};
+use crate::features::speech::audio_player::AudioPlayer;
+use crate::features::speech::{PlaybackState, SpeechSettings, SystemVoice, VoiceProvider, tts};
+use crate::features::updates::UpdateState;
+use crate::platform::config::{self, AppSettings};
 use crate::ui::app_init::{build_controls_and_subscriptions, load_initial_document};
-use crate::ui::drop_overlay::render_drop_overlay;
-use crate::ui::editor::{EditorParams, render_editor};
-use crate::ui::settings::{SettingsModalState, render_settings_modal};
-use crate::ui::sidebar::{SidebarParams, render_sidebar};
-use crate::ui::status_bar::render_status_bar;
-use crate::ui::title_bar::render_title_bar;
-use crate::ui::voice_selector::render_voice_dropdown_overlay;
+use crate::ui::components::drop_overlay::render_drop_overlay;
+use crate::ui::components::editor::{EditorParams, render_editor};
+use crate::ui::components::sidebar::{SidebarParams, render_sidebar};
+use crate::ui::components::status_bar::render_status_bar;
+use crate::ui::components::title_bar::render_title_bar;
+use crate::ui::components::voice_selector::render_voice_dropdown_overlay;
+use crate::ui::modals::about_modal::render_about_modal;
+use crate::ui::modals::settings::{SettingsModalState, render_settings_modal};
+use crate::ui::theme::Palette;
+use crate::ui::theme::adapter::{apply_theme, hex};
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::slider::SliderState;
 use gpui_kit::prelude::FluentBuilder;
@@ -62,6 +62,11 @@ pub struct WinTtsApp {
     pub audio_player: AudioPlayer,
     pub is_dragging_file: bool,
     pub is_about_open: bool,
+    pub about_licenses_open: bool,
+    pub about_backdrop: Option<Arc<Image>>,
+    pub update_state: UpdateState,
+    pub update_toast: Option<String>,
+    pub(crate) toast_nonce: u64,
     pub open_voice_dropdown: Option<VoiceProvider>,
     pub system_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     pub piper_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
@@ -131,6 +136,11 @@ impl WinTtsApp {
             audio_player: AudioPlayer::new(),
             is_dragging_file: false,
             is_about_open: false,
+            about_licenses_open: false,
+            about_backdrop: None,
+            update_state: UpdateState::Idle,
+            update_toast: None,
+            toast_nonce: 0,
             open_voice_dropdown: None,
             system_trigger_bounds: Rc::new(Cell::new(None)),
             piper_trigger_bounds: Rc::new(Cell::new(None)),
@@ -143,6 +153,7 @@ impl WinTtsApp {
             _subscriptions: controls.subscriptions,
         };
         app.refresh_voices_and_piper(cx);
+        app.check_updates(false, cx);
         app
     }
 
@@ -206,7 +217,7 @@ impl WinTtsApp {
         cx.notify();
     }
 
-    fn handle_escape(&mut self, _: &StopAction, _: &mut Window, cx: &mut Context<Self>) {
+    fn handle_escape(&mut self, _: &StopAction, _window: &mut Window, cx: &mut Context<Self>) {
         if self.open_voice_dropdown.is_some() {
             self.open_voice_dropdown = None;
             cx.notify();
@@ -325,7 +336,7 @@ impl Render for WinTtsApp {
             ))
             .when_some(self.open_voice_dropdown, |root, provider| {
                 let filtered_voices = if provider == VoiceProvider::System {
-                    crate::ui::voice_selector::filter_system_voices(
+                    crate::ui::components::voice_selector::filter_system_voices(
                         &self.voices,
                         &self.app_settings.system_voice_languages,
                     )
@@ -354,7 +365,11 @@ impl Render for WinTtsApp {
             .when(self.is_about_open, |root| {
                 root.child(render_about_modal(
                     &self.app_icon,
+                    self.about_backdrop.as_ref(),
                     self.piper_engine_ready,
+                    self.about_licenses_open,
+                    &self.update_state,
+                    self.update_toast.as_deref(),
                     p,
                     cx,
                 ))
