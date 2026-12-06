@@ -1,6 +1,6 @@
 [package]
 name = "wintts"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 description = "WinTTS — Local Speech & Neural Reader"
 authors = ["biglexj"]
@@ -61,6 +61,10 @@ debug = 0
 
 [profile.dev.package."*"]
 debug = 0
+
+[profile.dev.package.image]
+opt-level = 2
+debug = false
 
 [profile.release]
 strip = true

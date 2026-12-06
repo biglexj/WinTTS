@@ -3,7 +3,6 @@ use crate::features::piper::{
 };
 use crate::platform::{config, dialog};
 use crate::ui::app::WinTtsApp;
-use crate::ui::theme::adapter::apply_theme;
 use gpui_kit::*;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use std::time::Duration;
@@ -42,48 +41,24 @@ impl WinTtsApp {
 
     pub fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_voice_dropdown = None;
+        self.capture_modal_backdrop_if_opening(window, cx);
+        self.is_about_open = false;
         self.settings_modal.sync_from(&self.app_settings, window, cx);
         self.settings_modal.is_open = true;
         cx.notify();
     }
 
-    pub fn close_settings(&mut self, cx: &mut Context<Self>) {
+    pub fn close_settings(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
         self.settings_modal.is_open = false;
         self.settings_modal.sample_rate_open = false;
-        let p = self.app_settings.appearance.palette(self.system_dark);
-        apply_theme(p, cx);
-        cx.notify();
-    }
-
-    pub fn save_settings_modal(&mut self, cx: &mut Context<Self>) {
-        let mut next = self.settings_modal.draft.clone();
-        next.default_save_prefix = self.settings_modal.prefix_input.read(cx).value().to_string();
-        next.piper_binary_path = self
-            .settings_modal
-            .piper_binary_input
-            .read(cx)
-            .value()
-            .to_string();
-        next.piper_models_dir = self
-            .settings_modal
-            .piper_models_dir_input
-            .read(cx)
-            .value()
-            .to_string();
-
-        self.app_settings = next;
-        let _ = config::save_app_settings(&self.app_settings);
-        let p = self.app_settings.appearance.palette(self.system_dark);
-        apply_theme(p, cx);
-        self.settings_modal.is_open = false;
-        self.settings_modal.sample_rate_open = false;
-        self.refresh_voices_and_piper(cx);
-        self.status_text = "Configuración actualizada correctamente.".into();
+        if !self.has_modal_open() {
+            self.drop_modal_backdrop(window, cx);
+        }
         cx.notify();
     }
 
     pub fn toggle_voice_language(&mut self, code: &str, cx: &mut Context<Self>) {
-        let current = &self.settings_modal.draft.system_voice_languages;
+        let current = &self.app_settings.system_voice_languages;
         let next = if code == "all" {
             if current.iter().any(|c| c == "all") {
                 vec!["es".to_string()]
@@ -102,9 +77,7 @@ impl WinTtsApp {
             }
             active
         };
-        self.settings_modal.draft.system_voice_languages = next;
-        self.app_settings.system_voice_languages =
-            self.settings_modal.draft.system_voice_languages.clone();
+        self.app_settings.system_voice_languages = next;
         let _ = config::save_app_settings(&self.app_settings);
         cx.notify();
     }
@@ -114,11 +87,10 @@ impl WinTtsApp {
             dialog::pick_open_file("Seleccionar ejecutable de Piper", "Ejecutable", &["exe", "bin"])
         {
             let value = path.to_string_lossy().to_string();
-            self.settings_modal.draft.piper_binary_path = value.clone();
+            self.app_settings.piper_binary_path = value.clone();
             self.settings_modal
                 .piper_binary_input
-                .update(cx, |input, cx| input.set_value(value.clone(), window, cx));
-            self.app_settings.piper_binary_path = value;
+                .update(cx, |input, cx| input.set_value(value, window, cx));
             let _ = config::save_app_settings(&self.app_settings);
             self.refresh_voices_and_piper(cx);
         }
@@ -127,22 +99,20 @@ impl WinTtsApp {
     pub fn pick_piper_models_dir(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Ok(Some(path)) = dialog::pick_folder("Seleccionar directorio de modelos Piper ONNX") {
             let value = path.to_string_lossy().to_string();
-            self.settings_modal.draft.piper_models_dir = value.clone();
+            self.app_settings.piper_models_dir = value.clone();
             self.settings_modal
                 .piper_models_dir_input
-                .update(cx, |input, cx| input.set_value(value.clone(), window, cx));
-            self.app_settings.piper_models_dir = value;
+                .update(cx, |input, cx| input.set_value(value, window, cx));
             let _ = config::save_app_settings(&self.app_settings);
             self.refresh_voices_and_piper(cx);
         }
     }
 
     pub fn reset_piper_models_dir(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.settings_modal.draft.piper_models_dir.clear();
+        self.app_settings.piper_models_dir.clear();
         self.settings_modal
             .piper_models_dir_input
             .update(cx, |input, cx| input.set_value("", window, cx));
-        self.app_settings.piper_models_dir.clear();
         let _ = config::save_app_settings(&self.app_settings);
         self.refresh_voices_and_piper(cx);
     }
@@ -190,7 +160,6 @@ impl WinTtsApp {
                 match result {
                     Ok(Ok(path)) => {
                         this.app_settings.piper_binary_path = path.clone();
-                        this.settings_modal.draft.piper_binary_path = path.clone();
                         let _ = window_handle.update(cx, |_, window, cx| {
                             this.settings_modal
                                 .piper_binary_input

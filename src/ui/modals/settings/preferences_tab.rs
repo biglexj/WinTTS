@@ -20,10 +20,10 @@ pub fn render_preferences_tab(
     p: Palette,
     cx: &mut Context<WinTtsApp>,
 ) -> Div {
-    let draft = &app.settings_modal.draft;
+    let settings = &app.app_settings;
     let current_rate = SAMPLE_RATES
         .iter()
-        .find(|(v, _, _)| *v == draft.sample_rate)
+        .find(|(v, _, _)| *v == settings.sample_rate)
         .unwrap_or(&SAMPLE_RATES[0]);
 
     div()
@@ -125,7 +125,7 @@ pub fn render_preferences_tab(
                                             .gap_1()
                                             .children(SAMPLE_RATES.iter().map(|(val, label, tag)| {
                                                 let rate = *val;
-                                                let selected = draft.sample_rate == rate;
+                                                let selected = settings.sample_rate == rate;
                                                 div()
                                                     .id(("sr-opt", rate as usize))
                                                     .px_3()
@@ -143,8 +143,9 @@ pub fn render_preferences_tab(
                                                         })
                                                     })
                                                     .on_click(cx.listener(move |this, _, _, cx| {
-                                                        this.settings_modal.draft.sample_rate = rate;
+                                                        this.app_settings.sample_rate = rate;
                                                         this.settings_modal.sample_rate_open = false;
+                                                        let _ = crate::platform::config::save_app_settings(&this.app_settings);
                                                         cx.notify();
                                                     }))
                                                     .child(
@@ -217,20 +218,22 @@ pub fn render_preferences_tab(
                         .child(toggle_row(
                             "toggle-strip-emojis",
                             "Omitir emojis",
-                            draft.strip_emojis,
+                            settings.strip_emojis,
                             p,
                             cx.listener(|this, checked: &bool, _, cx| {
-                                this.settings_modal.draft.strip_emojis = *checked;
+                                this.app_settings.strip_emojis = *checked;
+                                let _ = crate::platform::config::save_app_settings(&this.app_settings);
                                 cx.notify();
                             }),
                         ))
                         .child(toggle_row(
                             "toggle-strip-code",
                             "Omitir bloques de código",
-                            draft.strip_code_blocks,
+                            settings.strip_code_blocks,
                             p,
                             cx.listener(|this, checked: &bool, _, cx| {
-                                this.settings_modal.draft.strip_code_blocks = *checked;
+                                this.app_settings.strip_code_blocks = *checked;
+                                let _ = crate::platform::config::save_app_settings(&this.app_settings);
                                 cx.notify();
                             }),
                         )),

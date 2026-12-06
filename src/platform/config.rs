@@ -134,6 +134,248 @@ pub fn save_draft(draft: &StoredDraft) -> Result<(), String> {
     save_json(&app_data_dir().join(DRAFT_FILE), draft)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SavedWindowBounds {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    #[serde(default)]
+    pub maximized: bool,
+}
+
+const WINDOW_ASPECT: f32 = 3.0 / 2.0;
+
+pub fn tamano_inicial_3_2(
+    alto_pantalla: gpui_kit::Pixels,
+    area: gpui_kit::Size<gpui_kit::Pixels>,
+    minimo: gpui_kit::Size<gpui_kit::Pixels>,
+) -> gpui_kit::Size<gpui_kit::Pixels> {
+    let alto_preferido = alto_pantalla * (2.0 / 3.0);
+    let alto_minimo = minimo.height.max(minimo.width / WINDOW_ASPECT);
+    let alto_maximo = area.height.min(area.width / WINDOW_ASPECT);
+    let alto = alto_preferido.max(alto_minimo).min(alto_maximo);
+    gpui_kit::size(
+        (alto * WINDOW_ASPECT).max(minimo.width),
+        alto.max(minimo.height),
+    )
+    .min(&area)
+}
+
+pub fn resolve_window_bounds(min_w: f32, min_h: f32, cx: &gpui_kit::App) -> (gpui_kit::WindowBounds, bool) {
+    use gpui_kit::{Bounds, WindowBounds, point, px, size};
+    let minimo = size(px(min_w), px(min_h));
+    let default_bounds = cx.primary_display().map_or_else(
+        || Bounds::centered(None, size(px(1080.0_f32.max(min_w)), px(720.0_f32.max(min_h))), cx),
+        |monitor| {
+            let area = monitor.visible_bounds();
+            let b = monitor.bounds().size;
+            let tamano = tamano_inicial_3_2(b.width.min(b.height), area.size, minimo);
+            Bounds::centered_at(area.center(), tamano)
+        },
+    );
+    let path = app_data_dir().join("window_state.json");
+    let Ok(raw) = fs::read_to_string(path) else {
+        return (WindowBounds::Windowed(default_bounds), true);
+    };
+    let Ok(saved) = serde_json::from_str::<SavedWindowBounds>(&raw) else {
+        return (WindowBounds::Windowed(default_bounds), true);
+    };
+    let w = saved.width.max(min_w);
+    let h = saved.height.max(min_h);
+    let restored = cx
+        .displays()
+        .into_iter()
+        .find_map(|d| {
+            let db = d.bounds();
+            let dx = f32::from(db.origin.x);
+            let dy = f32::from(db.origin.y);
+            let dw = f32::from(db.size.width);
+            let dh = f32::from(db.size.height);
+            let ix0 = saved.x.max(dx);
+            let iy0 = saved.y.max(dy);
+            let ix1 = (saved.x + w).min(dx + dw);
+            let iy1 = (saved.y + h).min(dy + dh);
+            if saved.y >= dy && (ix1 - ix0) >= 120.0 && (iy1 - iy0) >= 80.0 {
+                Some(Bounds {
+                    origin: point(px(saved.x), px(saved.y)),
+                    size: size(px(w.min(dw).max(min_w)), px(h.min(dh).max(min_h))),
+                })
+            } else {
+                None
+            }
+        });
+
+    if saved.maximized {
+        (WindowBounds::Maximized(restored.unwrap_or(default_bounds)), false)
+    } else {
+        match restored {
+            Some(bounds) => (WindowBounds::Windowed(bounds), false),
+            None => (WindowBounds::Windowed(default_bounds), true),
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn ajustar_marco_inicial(
+    window: &gpui_kit::Window,
+    cx: &gpui_kit::App,
+    min_w: f32,
+    min_h: f32,
+) {
+    use gpui_kit::{px, size};
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    if window.is_maximized() {
+        return;
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+    #[repr(C)]
+    struct MonitorInfo {
+        cb_size: u32,
+        rc_monitor: Rect,
+        rc_work: Rect,
+        dw_flags: u32,
+    }
+    const MONITOR_DEFAULTTONEAREST: u32 = 2;
+    const DWMWA_EXTENDED_FRAME_BOUNDS: u32 = 9;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn MonitorFromWindow(hwnd: isize, dw_flags: u32) -> isize;
+        fn GetMonitorInfoW(hmonitor: isize, lpmi: *mut MonitorInfo) -> i32;
+        fn GetWindowRect(hwnd: isize, lp_rect: *mut Rect) -> i32;
+        fn GetClientRect(hwnd: isize, lp_rect: *mut Rect) -> i32;
+        fn SetWindowPos(hwnd: isize, insert_after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+    }
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmGetWindowAttribute(hwnd: isize, dw_attribute: u32, pv_attribute: *mut Rect, cb_attribute: u32) -> i32;
+    }
+
+    let Ok(handle) = HasWindowHandle::window_handle(window) else {
+        return;
+    };
+    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+        return;
+    };
+    let hwnd = handle.hwnd.get();
+    let mut monitor = MonitorInfo {
+        cb_size: std::mem::size_of::<MonitorInfo>() as u32,
+        rc_monitor: Rect::default(),
+        rc_work: Rect::default(),
+        dw_flags: 0,
+    };
+    let mut exterior = Rect::default();
+    let mut marco = Rect::default();
+    let mut cliente = Rect::default();
+    let escala = window.scale_factor();
+    unsafe {
+        let pantalla = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if pantalla == 0
+            || GetMonitorInfoW(pantalla, &mut monitor) == 0
+            || GetWindowRect(hwnd, &mut exterior) == 0
+            || GetClientRect(hwnd, &mut cliente) == 0
+            || DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_EXTENDED_FRAME_BOUNDS,
+                &mut marco,
+                std::mem::size_of::<Rect>() as u32,
+            ) != 0
+        {
+            return;
+        }
+        let area = monitor.rc_work;
+        let ancho_area = area.right - area.left;
+        let alto_area = area.bottom - area.top;
+        let ancho_marco = marco.right - marco.left;
+        let alto_marco = marco.bottom - marco.top;
+        let mon_w = monitor.rc_monitor.right - monitor.rc_monitor.left;
+        let mon_h = monitor.rc_monitor.bottom - monitor.rc_monitor.top;
+        let tamano = tamano_inicial_3_2(
+            px(mon_w.min(mon_h) as f32),
+            size(px(ancho_area as f32), px(alto_area as f32)),
+            size(
+                px(min_w) * escala + px((ancho_marco - cliente.right) as f32),
+                px(min_h) * escala + px((alto_marco - cliente.bottom) as f32),
+            ),
+        );
+        let ancho = f32::from(tamano.width).round() as i32;
+        let alto = f32::from(tamano.height).round() as i32;
+        let win_x = area.left + (ancho_area - ancho) / 2 + exterior.left - marco.left;
+        let win_y = area.top + (alto_area - alto) / 2 + exterior.top - marco.top;
+        let win_w = ancho + (exterior.right - exterior.left) - ancho_marco;
+        let win_h = alto + (exterior.bottom - exterior.top) - alto_marco;
+        cx.foreground_executor()
+            .spawn(async move {
+                let _ = SetWindowPos(
+                    hwnd,
+                    0,
+                    win_x,
+                    win_y,
+                    win_w,
+                    win_h,
+                    SWP_NOACTIVATE | SWP_NOZORDER,
+                );
+            })
+            .detach();
+    }
+}
+
+pub fn save_window_bounds(window: &gpui_kit::Window, min_w: f32, min_h: f32) {
+    let path = app_data_dir().join("window_state.json");
+    let maximized = window.is_maximized();
+    let prev = fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<SavedWindowBounds>(&s).ok());
+    let state = if maximized {
+        if let Some(mut p) = prev {
+            p.maximized = true;
+            p
+        } else {
+            let b = window.window_bounds().get_bounds();
+            let w = f32::from(b.size.width);
+            let h = f32::from(b.size.height);
+            if w >= min_w && h >= min_h {
+                SavedWindowBounds {
+                    x: f32::from(b.origin.x),
+                    y: f32::from(b.origin.y),
+                    width: w,
+                    height: h,
+                    maximized: true,
+                }
+            } else {
+                SavedWindowBounds {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 1080.0_f32.max(min_w),
+                    height: 720.0_f32.max(min_h),
+                    maximized: true,
+                }
+            }
+        }
+    } else {
+        let b = window.bounds();
+        SavedWindowBounds {
+            x: f32::from(b.origin.x),
+            y: f32::from(b.origin.y),
+            width: f32::from(b.size.width).max(min_w),
+            height: f32::from(b.size.height).max(min_h),
+            maximized: false,
+        }
+    };
+    let _ = save_json(&path, &state);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +390,20 @@ mod tests {
         let loaded: AppSettings = load_json_or_default(&path);
         assert_eq!(loaded, settings);
         let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn tamano_inicial_3_2_respeta_minimo_wintts() {
+        use gpui_kit::{px, size};
+        let min_4k = size(px(860.0 * 1.75), px(620.0 * 1.75));
+        assert_eq!(
+            tamano_inicial_3_2(px(2160.0), size(px(3756.0), px(2160.0)), min_4k),
+            size(px(2160.0), px(1440.0))
+        );
+        let min_fhd = size(px(860.0), px(620.0));
+        assert_eq!(
+            tamano_inicial_3_2(px(1080.0), size(px(1920.0), px(1032.0)), min_fhd),
+            size(px(1080.0), px(720.0))
+        );
     }
 }

@@ -20,11 +20,11 @@ const REPO_URL: &str = "https://github.com/biglexj/WinTTS";
 
 pub fn render_about_modal(
     app_icon: &Arc<Image>,
-    about_backdrop: Option<&Arc<Image>>,
+    about_backdrop: Option<&Arc<RenderImage>>,
+    viewport: Size<Pixels>,
     piper_active: bool,
     licenses_open: bool,
     update_state: &UpdateState,
-    update_toast: Option<&str>,
     p: Palette,
     cx: &mut Context<WinTtsApp>,
 ) -> Stateful<Div> {
@@ -33,185 +33,642 @@ pub fn render_about_modal(
     let emerald = if p.dark { 0x10B981 } else { 0x047857 };
     let info = if p.dark { 0x38BDF8 } else { 0x0369A1 };
 
+    let modal_width = px(660.0).min((viewport.width - px(48.0)).max(px(1.0)));
+    let compact = modal_width < px(480.0);
+
     let panel = || {
-        div().w_full().p_4().rounded_xl().border_1().border_color(hex(p.border_subtle))
-            .bg(hex(p.surface)).flex().flex_col().gap_3()
+        div()
+            .w_full()
+            .rounded(px(16.0))
+            .border_1()
+            .border_color(hex(p.border_subtle))
+            .bg(hex(p.surface))
+            .p(px(16.0))
+            .flex()
+            .flex_col()
     };
-    let chip = |text: String, color: u32| {
-        div().px_2().py(px(2.)).rounded(px(5.)).bg(hexa(color, 0.15))
-            .text_size(px(10.5)).font_weight(FontWeight::SEMIBOLD).text_color(hex(color)).child(text)
+    let chip = |text: String, bg: Hsla, text_color: Hsla, border: Option<Hsla>, bold: bool| {
+        div()
+            .rounded_full()
+            .bg(bg)
+            .when_some(border, |d, c| d.border_1().border_color(c))
+            .px(px(10.0))
+            .py(px(2.0))
+            .text_size(px(12.0))
+            .font_weight(if bold {
+                FontWeight::BOLD
+            } else {
+                FontWeight::MEDIUM
+            })
+            .text_color(text_color)
+            .child(text)
     };
     let link_inner = |id: &'static str, label: &'static str, icon_el: AnyElement, url: &'static str| {
-        div().id(id).cursor_pointer().px_3().py_2().rounded_lg().border_1()
-            .border_color(hex(p.control_border)).bg(hex(p.surface_raised)).flex().items_center().gap_2()
-            .text_size(px(12.)).text_color(hex(p.foreground)).hover(move |s| s.bg(hex(p.surface_hover)))
-            .on_click(move |_, _, _| open_external_url(url))
-            .child(icon_el).child(label)
+        div()
+            .id(id)
+            .cursor_pointer()
+            .h(px(30.0))
+            .px(px(12.0))
+            .rounded(px(8.0))
+            .border_1()
+            .border_color(hex(p.border_subtle))
+            .bg(hex(p.surface_raised))
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .text_size(px(12.0))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(hex(p.foreground))
+            .hover(move |s| s.bg(hex(p.surface_hover)).border_color(hex(p.accent_foreground)))
+            .on_click(move |_, _, cx| {
+                cx.stop_propagation();
+                open_external_url(url);
+            })
+            .child(icon_el)
+            .child(label)
     };
-    let link = |id: &'static str, label: &'static str, image: IconName, url: &'static str| {
-        link_inner(id, label, icon(image, p.foreground, 14.).into_any_element(), url)
+    let link = |id: &'static str, label: &'static str, image: IconName, icon_size: f32, url: &'static str| {
+        link_inner(
+            id,
+            label,
+            icon(image, p.secondary_foreground, icon_size).into_any_element(),
+            url,
+        )
     };
-    let support = |id: &'static str, label: &'static str, image: IconName, color: u32, note: &'static str, url: &'static str| {
-        div().id(id).cursor_pointer().flex_1().min_w(px(220.)).p_3().rounded_xl().border_1()
-            .border_color(hexa(color, 0.34)).bg(hexa(color, 0.14)).flex().items_center().gap_3()
-            .text_color(hex(p.foreground)).hover(move |s| s.bg(hexa(color, 0.22)))
-            .on_click(move |_, _, _| open_external_url(url))
-            .child(div().size(px(34.)).rounded_lg().bg(hexa(color, 0.16)).border_1().border_color(hexa(color, 0.34))
-                .flex_shrink_0().flex().items_center().justify_center().child(icon(image, color, 17.)))
-            .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.))
-                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(label))
-                .child(div().text_size(px(11.)).text_color(hex(p.secondary_foreground)).child(note)))
-            .child(icon(IconName::ExternalLink, p.secondary_foreground, 13.))
+    let about_svg = |path: &'static str, color: u32, size_px: f32| {
+        svg()
+            .path(path)
+            .size(px(size_px))
+            .text_color(hex(color))
+            .flex_shrink_0()
+    };
+    let support = |id: &'static str,
+                   label: &'static str,
+                   icon_path: &'static str,
+                   color: u32,
+                   note: &'static str,
+                   url: &'static str| {
+        div()
+            .id(id)
+            .cursor_pointer()
+            .flex_1()
+            .min_w_0()
+            .rounded(px(12.0))
+            .bg(hexa(color, 0.14))
+            .border_1()
+            .border_color(hexa(color, 0.32))
+            .px(px(12.0))
+            .py(px(12.0))
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(8.0))
+            .hover(move |s| s.bg(hexa(color, 0.22)))
+            .on_click(move |_, _, cx| {
+                cx.stop_propagation();
+                open_external_url(url);
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.0))
+                    .child(
+                        div()
+                            .size(px(32.0))
+                            .flex_shrink_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_full()
+                            .bg(hexa(color, 0.18))
+                            .child(about_svg(icon_path, color, 16.0)),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.0))
+                            .child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(hex(p.foreground))
+                                    .truncate()
+                                    .child(label),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .text_color(hex(p.secondary_foreground))
+                                    .truncate()
+                                    .child(note),
+                            ),
+                    ),
+            )
+            .child(icon(IconName::ExternalLink, p.secondary_foreground, 14.0))
     };
 
     let checking = matches!(update_state, UpdateState::Checking);
     let update_msg = match update_state {
         UpdateState::Idle => format!("Versión instalada · v{APP_VERSION}"),
         UpdateState::Checking => "Buscando actualizaciones…".into(),
-        UpdateState::Done(UpdateOutcome::Current(_)) => "No se han encontrado actualizaciones".into(),
+        UpdateState::Done(UpdateOutcome::Current(_)) => "Estás en la última versión".into(),
         UpdateState::Done(UpdateOutcome::Available { version, bytes, .. }) => match bytes {
             Some(sz) => format!("v{version} disponible · {} · fuente oficial", format_bytes(*sz)),
             None => format!("v{version} disponible · fuente oficial"),
         },
         UpdateState::Done(UpdateOutcome::Ahead(version)) => {
             if cfg!(debug_assertions) {
-                format!("Tu v{APP_VERSION} es más reciente que la publicada · v{version}")
+                format!("Versión de desarrollo · publicada v{version}")
             } else {
-                "No se han encontrado actualizaciones".into()
+                format!("Estás en la última versión · v{APP_VERSION}")
             }
         }
-        UpdateState::Done(UpdateOutcome::NoRelease) => "No se encontró una versión estable publicada.".into(),
+        UpdateState::Done(UpdateOutcome::NoRelease) => {
+            "No se encontró una versión estable publicada.".into()
+        }
         UpdateState::Failed(err) => err.clone(),
     };
 
-    let (btn_label, btn_primary, release_url) = match update_state {
-        UpdateState::Done(UpdateOutcome::Available { url, .. }) => ("Actualizar", true, Some(url.clone())),
-        UpdateState::Failed(_) => ("Reintentar", false, None),
-        UpdateState::Checking => ("Buscando…", false, None),
-        _ => ("Buscar actualizaciones", false, None),
+    let (btn_label, btn_icon, btn_primary, release_url) = match update_state {
+        UpdateState::Done(UpdateOutcome::Available { url, .. }) => {
+            ("Actualizar", None, true, Some(url.clone()))
+        }
+        UpdateState::Failed(_) => ("Reintentar", Some(IconName::RefreshCw), false, None),
+        UpdateState::Checking => ("Buscando…", Some(IconName::RefreshCw), false, None),
+        _ => (
+            "Buscar actualizaciones",
+            Some(IconName::RefreshCw),
+            false,
+            None,
+        ),
     };
 
-    let update_action_btn = div().id("about-update-action").flex_shrink_0().px_3().py_2().rounded_lg().border_1()
-        .border_color(hex(if btn_primary { p.accent } else { p.control_border }))
-        .bg(hex(if btn_primary { p.accent } else { p.surface_raised }))
-        .text_size(px(12.)).font_weight(FontWeight::SEMIBOLD)
-        .text_color(hex(if btn_primary { p.on_accent } else { p.foreground }))
-        .when(checking, |b| b.opacity(0.6).cursor_default())
-        .when(!checking, |b| b.cursor_pointer().hover(move |s| s.bg(hex(if btn_primary { p.accent_hover } else { p.surface_hover }))))
+    let btn_text_color = if checking {
+        p.disabled_foreground
+    } else if btn_primary {
+        p.on_accent
+    } else {
+        p.foreground
+    };
+
+    let update_action_btn = div()
+        .id("about-update-action")
+        .flex_shrink_0()
+        .h(px(34.0))
+        .px(px(12.0))
+        .rounded(px(8.0))
+        .border_1()
+        .border_color(hex(if btn_primary {
+            p.accent
+        } else {
+            p.control_border
+        }))
+        .bg(hex(if checking {
+            p.disabled_surface
+        } else if btn_primary {
+            p.accent
+        } else {
+            p.surface_raised
+        }))
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(8.0))
+        .text_size(px(12.0))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(hex(btn_text_color))
+        .when(checking, |b| b.cursor_default())
+        .when(!checking, |b| {
+            b.cursor_pointer().hover(move |s| {
+                s.bg(hex(if btn_primary {
+                    p.accent_hover
+                } else {
+                    p.surface_hover
+                }))
+            })
+        })
         .on_click(cx.listener(move |app, _, _, cx| {
+            cx.stop_propagation();
+            if checking {
+                return;
+            }
             if let Some(url) = &release_url {
                 open_external_url(url);
             } else {
-                app.check_updates(true, cx);
+                app.check_updates(cx);
             }
         }))
+        .when_some(btn_icon, |btn, ic| {
+            btn.child(icon(ic, btn_text_color, 14.0))
+        })
         .child(btn_label);
 
-    let accent_bar = linear_gradient(
-        135.0,
-        linear_color_stop(hex(p.accent), 0.0),
-        linear_color_stop(hex(pink), 1.0),
-    );
+    let support_cards = if compact {
+        div().w_full().flex().flex_col().gap(px(8.0))
+    } else {
+        div().w_full().flex().flex_row().gap(px(12.0))
+    }
+    .child(support(
+        "about-donate",
+        "Donaciones Oficiales",
+        "icons/about-heart.svg",
+        pink,
+        "Yape, Plin y transferencias",
+        DONATIONS_URL,
+    ))
+    .child(support(
+        "about-coffee",
+        "Buy Me a Coffee",
+        "icons/about-coffee.svg",
+        amber,
+        "Apoyo para café y servidores",
+        COFFEE_URL,
+    ));
 
-    div().id("about-overlay").absolute().inset_0().flex().items_center().justify_center().p_4()
-        .children(about_backdrop.map(|backdrop| img(backdrop.clone()).absolute().inset_0().size_full()))
-        .child(div().absolute().inset_0().bg(hexa(p.background, 0.70)))
-        .on_click(cx.listener(|app, _, window, cx| app.close_about(window, cx)))
-        .when_some(update_toast, |root, msg| {
-            root.child(div().absolute().top(px(14.)).left_0().right_0().flex().justify_center()
-                .child(div().px_3().py_2().rounded_lg().border_1().border_color(hex(p.border_subtle))
-                    .bg(hex(p.surface_raised)).flex().items_center().gap_2()
-                    .text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(hex(p.foreground))
-                    .child(icon(IconName::Check, p.accent_foreground, 14.)).child(msg.to_string())))
-        })
+    div()
+        .id("about-overlay")
+        .absolute()
+        .inset_0()
+        .occlude()
+        .flex()
+        .items_center()
+        .justify_center()
         .child(
-            div().id("about-card").w(px(620.)).max_w_full().max_h(relative(0.92))
-                .rounded_2xl().bg(hex(p.surface_raised)).border_1().border_color(hex(p.border_subtle))
-                .overflow_hidden().flex().flex_col().on_click(|_, _, cx| cx.stop_propagation())
-                .child(div().mx_4().mt_1().h(px(3.)).flex_shrink_0().rounded_full().bg(accent_bar))
+            div()
+                .absolute()
+                .inset_0()
+                .overflow_hidden()
+                .children(about_backdrop.cloned().map(|backdrop| {
+                    img(backdrop)
+                        .absolute()
+                        .inset_0()
+                        .size_full()
+                        .object_fit(ObjectFit::Cover)
+                }))
+                .child(div().absolute().inset_0().bg(hexa(p.background, 0.70))),
+        )
+        .on_click(cx.listener(|app, _, window, cx| {
+            cx.stop_propagation();
+            app.close_about(window, cx);
+        }))
+        .child(
+            div()
+                .id("about-card")
+                .flex()
+                .flex_col()
+                .gap(px(12.0))
+                .p(px(24.0))
+                .w(modal_width)
+                .max_h((viewport.height - px(40.0)).max(px(120.0)))
+                .rounded(px(24.0))
+                .border_1()
+                .border_color(hex(p.border_subtle))
+                .bg(hex(p.surface_raised))
+                .overflow_hidden()
+                .occlude()
+                .on_click(|_, _, cx| cx.stop_propagation())
                 .child(
-                    div().px_4().pt_3().pb_2().flex_shrink_0().flex().items_center().gap_3()
-                        .child(div().size(px(34.)).rounded_lg().bg(hexa(p.accent, 0.16)).border_1()
-                            .border_color(hexa(p.accent, 0.34)).flex_shrink_0().flex().items_center().justify_center()
-                            .child(icon(IconName::Info, p.accent_foreground, 18.)))
-                        .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.))
-                            .child(div().text_size(px(15.)).font_weight(FontWeight::BOLD).child("Acerca de WinTTS"))
-                            .child(div().text_size(px(11.)).text_color(hex(p.secondary_foreground))
-                                .child("Información del producto, licencia y canales oficiales")))
-                        .child(div().id("about-close-x").cursor_pointer().p_2().rounded_lg()
-                            .hover(move |s| s.bg(hex(p.surface_hover)))
-                            .on_click(cx.listener(|app, _, window, cx| app.close_about(window, cx)))
-                            .child(icon(IconName::X, p.foreground, 16.))),
+                    div()
+                        .w_full()
+                        .h(px(3.0))
+                        .flex_shrink_0()
+                        .rounded_full()
+                        .bg(hex(p.accent)),
                 )
                 .child(
-                    div().id("about-body").flex_1().min_h_0().px_4().pb_4().overflow_y_scrollbar()
-                        .flex().flex_col().gap_3()
-                        .child(panel().child(div().flex().items_center().gap_3()
-                            .child(img(app_icon.clone()).size(px(52.)).flex_shrink_0().rounded_lg())
-                            .child(div().flex_1().min_w_0().flex().flex_col().gap_2()
-                                .child(div().text_size(px(16.)).font_weight(FontWeight::BOLD)
-                                    .text_color(hex(p.foreground)).child("WinTTS Desktop"))
-                                .child(div().text_size(px(12.)).text_color(hex(p.secondary_foreground))
-                                    .child("Lectura y síntesis de voz local, con exportación de narraciones WAV y MP3."))
-                                .child(div().flex().flex_wrap().gap_2()
-                                    .child(chip(format!("v{APP_VERSION}"), p.accent_foreground))
-                                    .child(chip("Windows 64-bit".into(), info))
-                                    .child(chip("Licencia MIT".into(), emerald))
-                                    .child(chip("biglexj © 2026".into(), p.secondary_foreground))))))
-                        .child(panel().child(div().flex().flex_wrap().items_center().justify_between().gap_3()
-                            .child(div().flex_1().min_w(px(180.)).flex().flex_col().gap_1()
-                                .child(div().flex().items_center().gap_2()
-                                    .child(icon(IconName::RefreshCw, p.accent_foreground, 14.))
-                                    .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(hex(p.foreground)).child("Actualizaciones")))
-                                .child(div().text_size(px(12.))
-                                    .text_color(hex(if matches!(update_state, UpdateState::Failed(_)) {
-                                        p.danger
-                                    } else {
-                                        p.secondary_foreground
-                                    }))
-                                    .child(update_msg)))
-                            .child(update_action_btn)))
+                    div()
+                        .w_full()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.0))
+                        .flex_shrink_0()
                         .child(
-                            panel()
-                                .child(div().flex().items_center().gap_2()
-                                    .child(icon(IconName::Heart, pink, 15.))
-                                    .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(hex(p.foreground)).child("Apoyo Oficial & Canales de la Comunidad")))
-                                .child(div().text_size(px(12.)).text_color(hex(p.secondary_foreground))
-                                    .child("WinTTS es un proyecto abierto de biglexj. Si te resulta útil, puedes apoyar su desarrollo."))
-                                .child(div().flex().flex_wrap().gap_2()
-                                    .child(support("about-donate", "Donaciones Oficiales", IconName::Heart, pink, "Yape, Plin y transferencias", DONATIONS_URL))
-                                    .child(support("about-coffee", "Buy Me a Coffee", IconName::Coffee, amber, "Apoyo para café y servidores", COFFEE_URL)))
-                                .child(div().flex().flex_wrap().gap_2()
-                                    .child(link_inner("about-site", "biglexj.com", svg().path("icons/biglexj-symbol.svg").size(px(14.)).text_color(hex(p.foreground)).into_any_element(), APP_URL))
-                                    .child(link("about-github", "@biglexj", IconName::Github, GITHUB_URL))
-                                    .child(link("about-repo", "Repositorio", IconName::ExternalLink, REPO_URL))
-                                    .child(link("about-issues", "Reportar un problema", IconName::Bug, ISSUES_URL))),
+                            div()
+                                .flex()
+                                .flex_col()
+                                .min_w_0()
+                                .flex_1()
+                                .gap(px(2.0))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .min_w_0()
+                                        .gap(px(8.0))
+                                        .child(about_svg(
+                                            "icons/about-info.svg",
+                                            p.accent_foreground,
+                                            18.0,
+                                        ))
+                                        .child(
+                                            div()
+                                                .text_size(px(18.0))
+                                                .font_weight(FontWeight::BOLD)
+                                                .text_color(hex(p.foreground))
+                                                .truncate()
+                                                .child("Acerca de WinTTS"),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(12.0))
+                                        .text_color(hex(p.secondary_foreground))
+                                        .child("Información del producto, licencia y canales oficiales"),
+                                ),
                         )
                         .child(
-                            div().flex().flex_col().gap_2()
-                                .child(div().id("about-licenses-toggle").cursor_pointer().flex().items_center().gap_2()
-                                    .px_2().py_1().rounded_lg().text_size(px(12.)).font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(hex(p.secondary_foreground)).hover(move |s| s.bg(hex(p.surface_hover)))
-                                    .on_click(cx.listener(|app, _, _, cx| {
-                                        app.about_licenses_open = !app.about_licenses_open;
-                                        cx.notify();
-                                    }))
-                                    .child(icon(IconName::ShieldCheck, p.secondary_foreground, 15.))
-                                    .child(if licenses_open {
-                                        "Ocultar licencia e información técnica"
-                                    } else {
-                                        "Licencia e información técnica"
-                                    }))
-                                .when(licenses_open, |col| {
-                                    col.child(panel().child(div().text_size(px(11.)).text_color(hex(p.secondary_foreground))
-                                        .child(format!(
-                                            "Licencia MIT · biglexj (2026) · Rust + GPUI · Paleta {}{}",
-                                            palette_version(),
-                                            if piper_active { " · Piper activo" } else { "" }
-                                        ))))
-                                }),
+                            div()
+                                .id("about-close-x")
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .size(px(30.0))
+                                .flex_shrink_0()
+                                .rounded(px(8.0))
+                                .border_1()
+                                .border_color(hex(p.border_subtle))
+                                .bg(hex(p.surface))
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(hex(p.surface_hover)))
+                                .on_click(cx.listener(|app, _, window, cx| {
+                                    cx.stop_propagation();
+                                    app.close_about(window, cx);
+                                }))
+                                .child(icon(IconName::X, p.secondary_foreground, 15.0)),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .h(px(1.0))
+                        .flex_shrink_0()
+                        .bg(hex(p.border_subtle)),
+                )
+                .child(
+                    div()
+                        .id("about-body")
+                        .w_full()
+                        .min_w_0()
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scrollbar()
+                        .child(
+                            div()
+                                .w_full()
+                                .flex()
+                                .flex_col()
+                                .gap(px(12.0))
+                                .child(
+                                    panel().child(
+                                        div()
+                                            .flex()
+                                            .flex_row()
+                                            .items_center()
+                                            .gap(px(16.0))
+                                            .child(
+                                                img(app_icon.clone())
+                                                    .size(px(56.0))
+                                                    .flex_shrink_0()
+                                                    .rounded(px(12.0)),
+                                            )
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(4.0))
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(18.0))
+                                                            .font_weight(FontWeight::BOLD)
+                                                            .text_color(hex(p.foreground))
+                                                            .truncate()
+                                                            .child("WinTTS Desktop"),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(12.0))
+                                                            .text_color(hex(p.secondary_foreground))
+                                                            .child("Lectura y síntesis de voz local, con exportación de narraciones WAV y MP3."),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .pt(px(4.0))
+                                                            .flex()
+                                                            .flex_wrap()
+                                                            .items_center()
+                                                            .gap(px(8.0))
+                                                            .child(chip(
+                                                                format!("v{APP_VERSION}"),
+                                                                hexa(p.accent, 0.18),
+                                                                hex(p.accent_foreground),
+                                                                None,
+                                                                true,
+                                                            ))
+                                                            .child(chip(
+                                                                "Windows 64-bit".into(),
+                                                                hexa(info, 0.14),
+                                                                hex(info),
+                                                                None,
+                                                                false,
+                                                            ))
+                                                            .child(chip(
+                                                                "Licencia MIT".into(),
+                                                                hexa(emerald, 0.15),
+                                                                hex(emerald),
+                                                                None,
+                                                                false,
+                                                            ))
+                                                            .child(chip(
+                                                                "biglexj © 2026".into(),
+                                                                hex(p.surface_raised),
+                                                                hex(p.secondary_foreground),
+                                                                Some(hex(p.border_subtle)),
+                                                                false,
+                                                            )),
+                                                    ),
+                                            ),
+                                    ),
+                                )
+                                .child(
+                                    panel().gap(px(8.0)).child(
+                                        div()
+                                            .w_full()
+                                            .flex()
+                                            .flex_wrap()
+                                            .items_center()
+                                            .justify_between()
+                                            .gap(px(12.0))
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w(px(220.0))
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(2.0))
+                                                    .child(
+                                                        div()
+                                                            .flex()
+                                                            .items_center()
+                                                            .gap(px(8.0))
+                                                            .text_size(px(14.0))
+                                                            .font_weight(FontWeight::BOLD)
+                                                            .text_color(hex(p.foreground))
+                                                            .child(about_svg(
+                                                                "icons/about-clock.svg",
+                                                                p.accent_foreground,
+                                                                16.0,
+                                                            ))
+                                                            .child("Actualizaciones"),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(12.0))
+                                                            .text_color(hex(
+                                                                if matches!(
+                                                                    update_state,
+                                                                    UpdateState::Failed(_)
+                                                                ) {
+                                                                    p.danger
+                                                                } else {
+                                                                    p.secondary_foreground
+                                                                },
+                                                            ))
+                                                            .child(update_msg),
+                                                    ),
+                                            )
+                                            .child(update_action_btn),
+                                    ),
+                                )
+                                .child(
+                                    panel()
+                                        .gap(px(12.0))
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .gap(px(8.0))
+                                                .text_size(px(14.0))
+                                                .font_weight(FontWeight::BOLD)
+                                                .text_color(hex(p.foreground))
+                                                .child(about_svg("icons/about-heart.svg", pink, 15.0))
+                                                .child("Apoyo y comunidad"),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(12.0))
+                                                .text_color(hex(p.secondary_foreground))
+                                                .child("Gracias por usar WinTTS. Puedes apoyar su desarrollo."),
+                                        )
+                                        .child(support_cards)
+                                        .child(
+                                            div()
+                                                .w_full()
+                                                .flex()
+                                                .flex_wrap()
+                                                .items_center()
+                                                .gap(px(8.0))
+                                                .child(link_inner(
+                                                    "about-site",
+                                                    "biglexj.com",
+                                                    svg()
+                                                        .path("icons/biglexj-symbol.svg")
+                                                        .size(px(13.0))
+                                                        .text_color(hex(p.secondary_foreground))
+                                                        .into_any_element(),
+                                                    APP_URL,
+                                                ))
+                                                .child(link(
+                                                    "about-github",
+                                                    "@biglexj",
+                                                    IconName::Github,
+                                                    14.0,
+                                                    GITHUB_URL,
+                                                ))
+                                                .child(link(
+                                                    "about-repo",
+                                                    "Repositorio",
+                                                    IconName::ExternalLink,
+                                                    13.0,
+                                                    REPO_URL,
+                                                ))
+                                                .child(link(
+                                                    "about-issues",
+                                                    "Reportar un problema",
+                                                    IconName::Bug,
+                                                    13.0,
+                                                    ISSUES_URL,
+                                                )),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(8.0))
+                                        .child(
+                                            div()
+                                                .id("about-licenses-toggle")
+                                                .cursor_pointer()
+                                                .flex()
+                                                .items_center()
+                                                .gap(px(6.0))
+                                                .text_size(px(12.0))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(hex(p.foreground))
+                                                .hover(move |s| {
+                                                    s.text_color(hex(p.accent_foreground))
+                                                })
+                                                .on_click(cx.listener(|app, _, _, cx| {
+                                                    cx.stop_propagation();
+                                                    app.about_licenses_open =
+                                                        !app.about_licenses_open;
+                                                    cx.notify();
+                                                }))
+                                                .child(icon(
+                                                    if licenses_open {
+                                                        IconName::ChevronDown
+                                                    } else {
+                                                        IconName::ChevronRight
+                                                    },
+                                                    p.secondary_foreground,
+                                                    14.0,
+                                                ))
+                                                .child(icon(
+                                                    IconName::ShieldCheck,
+                                                    p.secondary_foreground,
+                                                    14.0,
+                                                ))
+                                                .child("Licencias y componentes de terceros"),
+                                        )
+                                        .when(licenses_open, |col| {
+                                            col.child(
+                                                panel().child(
+                                                    div()
+                                                        .text_size(px(12.0))
+                                                        .text_color(hex(p.secondary_foreground))
+                                                        .child(format!(
+                                                            "Licencia MIT · biglexj (2026) · Rust + GPUI · Paleta {}{}",
+                                                            palette_version(),
+                                                            if piper_active {
+                                                                " · Piper activo"
+                                                            } else {
+                                                                ""
+                                                            }
+                                                        )),
+                                                ),
+                                            )
+                                        }),
+                                ),
                         ),
                 ),
         )

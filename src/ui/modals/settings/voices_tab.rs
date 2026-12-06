@@ -25,7 +25,7 @@ pub fn render_voices_tab(
     p: Palette,
     cx: &mut Context<WinTtsApp>,
 ) -> Div {
-    let current = &app.settings_modal.draft.system_voice_languages;
+    let current = &app.app_settings.system_voice_languages;
     let is_all = current.iter().any(|l| l == "all");
     let system_voices: Vec<&SystemVoice> = voices
         .iter()

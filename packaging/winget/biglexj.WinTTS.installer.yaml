@@ -9,7 +9,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 
 PackageIdentifier: biglexj.WinTTS
-PackageVersion: 2.0.0
+PackageVersion: 2.0.1
 Platform:
   - Windows.Desktop
 MinimumOSVersion: 10.0.17763.0
@@ -22,7 +22,7 @@ InstallerSwitches:
   SilentWithProgress: /SILENT
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/biglexj/WinTTS/releases/download/v2.0.0/WinTTS-Setup-2.0.0.exe
-    InstallerSha256: 98A4744CE5EF20446B36469948991EB689A6317139308F1EED9EF688FA8B387E
+    InstallerUrl: https://github.com/biglexj/WinTTS/releases/download/v2.0.1/WinTTS-Setup-2.0.1.exe
+    InstallerSha256: 20A98322106624C8957F5BD9A7F0F0D0DE463FA632E8D898C87060DEC25F51F3
 ManifestType: installer
 ManifestVersion: 1.10.0

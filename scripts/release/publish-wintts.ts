@@ -24,7 +24,7 @@ export const winTtsReleaseConfig: AppReleaseConfig = {
     minimumVersion: "2.0.0",
     appId: "wintts",
     slug: "wintts",
-    versionCode: 200,
+    versionCode: 20001,
     channels: ["github"],
 };
 

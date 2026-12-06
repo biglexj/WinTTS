@@ -73,6 +73,9 @@ pub fn render_sidebar(
         .flex()
         .flex_col()
         .overflow_hidden()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| {
+            gpui_kit::base::GlobalState::suppress_text_selection(cx);
+        })
         .child(
             div()
                 .id("sidebar-scroll")

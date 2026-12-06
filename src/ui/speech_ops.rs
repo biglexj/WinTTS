@@ -47,6 +47,7 @@ impl WinTtsApp {
         self.playback_state = PlaybackState::Idle;
         self.progress_percent = 0;
         self.status_text = "Lectura detenida.".into();
+        TextSelection::clear_for_window(self.window_id, cx);
         cx.notify();
     }
 
@@ -224,6 +225,9 @@ impl WinTtsApp {
             &self.markdown,
             &self.skipped_ranges,
         ));
+        if ok {
+            TextSelection::clear(window, cx);
+        }
         self.status_text = if ok {
             "La selección se omitirá en lectura y exportación.".into()
         } else {
@@ -242,6 +246,9 @@ impl WinTtsApp {
             &self.markdown,
             &self.skipped_ranges,
         ));
+        if ok {
+            TextSelection::clear(window, cx);
+        }
         self.status_text = if ok {
             "La selección volverá a incluirse.".into()
         } else {

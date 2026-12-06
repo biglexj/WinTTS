@@ -94,6 +94,8 @@ export async function main(args = Bun.argv.slice(2)): Promise<number> {
             "Bypass",
             "-File",
             "./scripts/build-release.ps1",
+            "-Version",
+            appVersion,
         ];
         console.log(`release ${appName}\nDirectorio: ${root}\nComando: ${psArgs.join(" ")}`);
         if (isPlan) return 0;
@@ -108,10 +110,10 @@ export async function main(args = Bun.argv.slice(2)): Promise<number> {
                 appName: "WinTTS",
                 repository: "biglexj/WinTTS",
                 version: appVersion,
-                versionCode: 20000,
+                versionCode: 20001,
                 projectRoot: root,
                 primaryAssetPattern: new RegExp(`^WinTTS-Setup-${escapedVersion}\\.exe$`, "i"),
-                additionalAssetPatterns: [/\.msix$/i],
+                additionalAssetPatterns: [new RegExp(`^WinTTS-Windows-x64-${escapedVersion}\\.msix$`, "i")],
                 build: async (planOnly) => {
                     const psArgs = [
                         "powershell",
@@ -120,6 +122,8 @@ export async function main(args = Bun.argv.slice(2)): Promise<number> {
                         "Bypass",
                         "-File",
                         "./scripts/build-release.ps1",
+                        "-Version",
+                        appVersion,
                     ];
                     if (planOnly) return 0;
                     return run(psArgs);

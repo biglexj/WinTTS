@@ -1,11 +1,38 @@
 # 🎙️ WinTTS — Historial de versiones
 
-📌 **Versión activa: `2.0.0` · Versión mínima publicada: `1.0.0`**
+📌 **Versión activa: `2.0.1` · Versión mínima publicada: `1.0.0`**
 
 > [!IMPORTANT]
 > **Estándar SemVer Flexible (Core-Docs v1.7.0):**
 > - Se utiliza SemVer estándar (`MAJOR.MINOR.PATCH`) sin límites artificiales por dígito.
 > - Se incrementa `MAJOR` en hitos de transformación arquitectónica integral con nombre de dulce.
+
+## [2.0.1] — 2026-12-06
+
+### Resumen
+
+Parche de consolidación de la interfaz **100 % nativa en Rust + GPUI** (sin WebView2). Unifica la estética Aurora/Clásico en claro y oscuro, convierte Configuración en un panel de guardado automático instantáneo, integra la verificación de actualizaciones en «Acerca de» y corrige detalles de diseño, desplazamiento y selección de texto en toda la ventana.
+
+### Añadido
+
+* **Interfaz nativa en Rust + GPUI**: arquitectura modular en tres capas sin dependencia de WebView2, con barra de título personalizada y modales con desenfoque de fondo nativo en Windows.
+* **Temas Aurora y Clásico + modos Claro, Oscuro y Según sistema**, integrados directamente en la pestaña *Preferencias* junto con el formato de exportación predeterminado.
+* **Verificación de actualizaciones y licencias** en el modal *Acerca de*, consultando lanzamientos publicados en GitHub Releases.
+* **Persistencia de geometría de ventana** (tamaño y posición) y soporte completo de vista previa Markdown enriquecida (encabezados, listas, citas, divisores, código en línea/bloque y énfasis).
+
+### Mejorado y corregido
+
+* **Configuración instantánea**: eliminada la confirmación manual; cada cambio en *Preferencias*, *Voces del sistema* y *Piper* se aplica y persiste inmediatamente.
+* **Selector de voces flotante**: posicionamiento dinámico anclado al botón y cierre limpio al volver a pulsar el mismo disparador.
+* **Pestaña Piper optimizada**: botón contextual *Instalar* / *Probar* según el estado real del binario, eliminación del banner superior redundante y del doble scroll externo, y alturas uniformes en los campos y botones de rutas.
+* **Espaciado y geometría pulidos**: márgenes unificados de 16 px en el área principal, retirada de la barra inferior redundante, esquinas redondeadas limpias en modales y controles compactos de lectura en ventanas medianas.
+* **Selección limpia al detener**: al detener o finalizar la reproducción (o pulsar `Esc`), se limpia la selección del editor y se evita la selección accidental al interactuar con la barra lateral o la barra de título.
+
+### Verificación
+
+* `cargo check` sin advertencias ni errores.
+* `cargo test --lib`: 25 pruebas unitarias en verde.
+* Empaquetado oficial Inno Setup (`.exe`), MSIX (`.msix`) y verificación SHA-256 generados para Windows x64.
 
 ## [2.0.0] — 2026-10-22 — “Nougat & Nugget Update”
 

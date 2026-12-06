@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
 
 PackageIdentifier: biglexj.WinTTS
-PackageVersion: 2.0.0
+PackageVersion: 2.0.1
 PackageLocale: es-PE
 Publisher: biglexj
 PublisherUrl: https://github.com/biglexj/WinTTS
@@ -19,7 +19,7 @@ Moniker: wintts
 Agreements:
   - AgreementLabel: wintts
   - AgreementLabel: tts
-ReleaseNotes: WinTTS 2.0 nativo en Rust + GPUI, con tema Aurora y Clásico, motor de voz neural Piper real, guardar y abrir documentos, exportación WAV/MP3 e instalador propio de Windows (Inno Setup) en español por usuario sin elevación.
+ReleaseNotes: WinTTS 2.0.1 nativo en Rust + GPUI sin WebView2, con temas Aurora y Clásico, configuración con guardado automático, verificación de actualizaciones, vista Markdown completa y mejoras en voces del sistema y Piper TTS.
 ReleaseNotesUrl: https://github.com/biglexj/WinTTS/blob/main/RELEASE_NOTES.md
 InstallationNotes: |
   ✨ Instalación por usuario: no requiere permisos de administrador.

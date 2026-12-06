@@ -42,3 +42,4 @@ Plan de trabajo, objetivos y prioridades del proyecto.
 - [x] Corrección de la exportación WAV, que fallaba con el tono por defecto (`pitch="0st"` no es SSML válido).
 - [x] Catálogo de Piper contrastado contra el repositorio real de Hugging Face (entradas y tamaños corregidos).
 - [x] Versión `2.0.0` “Nougat & Nugget Update”.
+- [x] Versión `2.0.1` (2026-12-06): interfaz 100 % nativa en **Rust + GPUI** (sin WebView2), temas Aurora/Clásico con modos claro/oscuro/sistema, configuración con guardado automático instantáneo, panel «Acerca de» con verificación de actualizaciones, vista Markdown completa y pulido visual/UX.

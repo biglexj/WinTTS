@@ -8,7 +8,6 @@ use crate::ui::app_init::{build_controls_and_subscriptions, load_initial_documen
 use crate::ui::components::drop_overlay::render_drop_overlay;
 use crate::ui::components::editor::{EditorParams, render_editor};
 use crate::ui::components::sidebar::{SidebarParams, render_sidebar};
-use crate::ui::components::status_bar::render_status_bar;
 use crate::ui::components::title_bar::render_title_bar;
 use crate::ui::components::voice_selector::render_voice_dropdown_overlay;
 use crate::ui::modals::about_modal::render_about_modal;
@@ -36,6 +35,7 @@ actions!(
 
 pub struct WinTtsApp {
     pub runtime: tokio::runtime::Handle,
+    pub window_id: WindowId,
     pub app_icon: Arc<Image>,
     pub focus: FocusHandle,
     pub system_dark: bool,
@@ -63,10 +63,8 @@ pub struct WinTtsApp {
     pub is_dragging_file: bool,
     pub is_about_open: bool,
     pub about_licenses_open: bool,
-    pub about_backdrop: Option<Arc<Image>>,
+    pub modal_backdrop: Option<Arc<RenderImage>>,
     pub update_state: UpdateState,
-    pub update_toast: Option<String>,
-    pub(crate) toast_nonce: u64,
     pub open_voice_dropdown: Option<VoiceProvider>,
     pub system_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     pub piper_trigger_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
@@ -102,11 +100,18 @@ impl WinTtsApp {
 
         let (markdown, file_path, file_name, is_dirty, stats) = load_initial_document();
         let settings_modal = SettingsModalState::new(&app_settings, window, cx);
-        let controls = build_controls_and_subscriptions(&markdown, &speech_settings, window, cx);
+        let controls =
+            build_controls_and_subscriptions(&markdown, &speech_settings, &settings_modal, window, cx);
+
+        window.on_window_should_close(cx, |window, _| {
+            config::save_window_bounds(window, 860.0, 620.0);
+            true
+        });
 
         let system_voices = tts::get_system_voices();
         let mut app = Self {
             runtime,
+            window_id: window.window_handle().window_id(),
             app_icon: Arc::new(Image::from_bytes(
                 ImageFormat::Png,
                 include_bytes!("../../assets/branding/icons/icon-transparent.png").to_vec(),
@@ -137,10 +142,8 @@ impl WinTtsApp {
             is_dragging_file: false,
             is_about_open: false,
             about_licenses_open: false,
-            about_backdrop: None,
+            modal_backdrop: None,
             update_state: UpdateState::Idle,
-            update_toast: None,
-            toast_nonce: 0,
             open_voice_dropdown: None,
             system_trigger_bounds: Rc::new(Cell::new(None)),
             piper_trigger_bounds: Rc::new(Cell::new(None)),
@@ -153,17 +156,12 @@ impl WinTtsApp {
             _subscriptions: controls.subscriptions,
         };
         app.refresh_voices_and_piper(cx);
-        app.check_updates(false, cx);
+        app.check_updates(cx);
         app
     }
 
     pub fn current_palette(&self) -> Palette {
-        let appearance = if self.settings_modal.is_open {
-            self.settings_modal.draft.appearance
-        } else {
-            self.app_settings.appearance
-        };
-        appearance.palette(self.system_dark)
+        self.app_settings.appearance.palette(self.system_dark)
     }
 
     pub fn tick_playback(&mut self, cx: &mut Context<Self>) {
@@ -177,6 +175,7 @@ impl WinTtsApp {
                 self.playback_state = PlaybackState::Idle;
                 self.progress_percent = 100;
                 self.status_text = "Lectura completada.".into();
+                gpui_kit::base::TextSelection::clear_for_window(self.window_id, cx);
             }
             if changed {
                 cx.notify();
@@ -217,16 +216,34 @@ impl WinTtsApp {
         cx.notify();
     }
 
-    fn handle_escape(&mut self, _: &StopAction, _window: &mut Window, cx: &mut Context<Self>) {
+    pub fn has_modal_open(&self) -> bool {
+        self.is_about_open || self.settings_modal.is_open
+    }
+
+    pub fn capture_modal_backdrop_if_opening(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.has_modal_open() {
+            return;
+        }
+        self.drop_modal_backdrop(Some(window), cx);
+        self.modal_backdrop = crate::platform::modal_backdrop::capture(window);
+    }
+
+    pub fn drop_modal_backdrop(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
+        if let Some(backdrop) = self.modal_backdrop.take() {
+            cx.drop_image(backdrop, window);
+        }
+    }
+
+    fn handle_escape(&mut self, _: &StopAction, window: &mut Window, cx: &mut Context<Self>) {
         if self.open_voice_dropdown.is_some() {
             self.open_voice_dropdown = None;
             cx.notify();
         } else if self.is_about_open {
-            self.is_about_open = false;
-            cx.notify();
+            self.close_about(window, cx);
         } else if self.settings_modal.is_open {
-            self.close_settings(cx);
+            self.close_settings(Some(window), cx);
         } else {
+            gpui_kit::base::TextSelection::clear(window, cx);
             self.stop_playback(cx);
         }
     }
@@ -288,9 +305,7 @@ impl Render for WinTtsApp {
                     .flex_1()
                     .min_h_0()
                     .w_full()
-                    .px_5()
-                    .pt_2()
-                    .pb_2()
+                    .p_4()
                     .flex()
                     .flex_row()
                     .gap_4()
@@ -328,12 +343,6 @@ impl Render for WinTtsApp {
                         cx,
                     )),
             )
-            .child(render_status_bar(
-                &self.status_text,
-                self.playback_state,
-                self.progress_percent,
-                p,
-            ))
             .when_some(self.open_voice_dropdown, |root, provider| {
                 let filtered_voices = if provider == VoiceProvider::System {
                     crate::ui::components::voice_selector::filter_system_voices(
@@ -365,11 +374,11 @@ impl Render for WinTtsApp {
             .when(self.is_about_open, |root| {
                 root.child(render_about_modal(
                     &self.app_icon,
-                    self.about_backdrop.as_ref(),
+                    self.modal_backdrop.as_ref(),
+                    window.viewport_size(),
                     self.piper_engine_ready,
                     self.about_licenses_open,
                     &self.update_state,
-                    self.update_toast.as_deref(),
                     p,
                     cx,
                 ))

@@ -29,14 +29,18 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
         .collect();
 
     div()
-        .p_3p5()
+        .flex_1()
+        .min_h_0()
+        .w_full()
+        .p_3()
         .rounded(px(12.0))
         .bg(hex(p.surface))
         .border_1()
         .border_color(hex(p.border_subtle))
         .flex()
         .flex_col()
-        .gap_3()
+        .gap_2p5()
+        .overflow_hidden()
         .child(
             div()
                 .flex()
@@ -108,8 +112,9 @@ pub fn render_piper_catalog(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTts
         .child(
             div()
                 .id("piper-catalog-scroll")
+                .flex_1()
+                .min_h_0()
                 .w_full()
-                .h(px(if filtered_models.is_empty() { 72.0 } else { 260.0 }))
                 .pr_2()
                 .overflow_y_scrollbar()
                 .child(

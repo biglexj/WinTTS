@@ -11,49 +11,14 @@ use gpui_kit::*;
 
 pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>) -> Div {
     let ready = app.piper_engine_ready;
-    let banner_color = if ready {
-        p.accent_foreground
-    } else {
-        p.secondary_foreground
-    };
 
     div()
+        .flex_1()
+        .min_h_0()
         .w_full()
         .flex()
         .flex_col()
-        .gap_4()
-        .child(
-            div()
-                .px_4()
-                .py_3()
-                .rounded(px(10.0))
-                .bg(hexa(banner_color, 0.10))
-                .border_1()
-                .border_color(hexa(banner_color, 0.30))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_3()
-                .child(icon(
-                    if ready {
-                        IconName::ShieldCheck
-                    } else {
-                        IconName::Sparkles
-                    },
-                    banner_color,
-                    18.0,
-                ))
-                .child(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(hex(p.foreground))
-                        .child(if ready {
-                            "Piper está listo. Puedes usar las voces descargadas."
-                        } else {
-                            "Instala Piper para usar voces neuronales sin conexión."
-                        }),
-                ),
-        )
+        .gap_3()
         .when_some(app.piper_error.as_ref(), |d, err| {
             d.child(
                 div()
@@ -80,7 +45,7 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
             div()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_1p5()
                 .child(
                     div()
                         .text_size(px(13.5))
@@ -100,9 +65,10 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                                 .min_w_0()
                                 .child(
                                     Input::new(&app.settings_modal.piper_binary_input)
-                                        .rounded(px(10.0))
-                                        .bg(hex(p.surface))
-                                        .py_0p5(),
+                                        .min_h(px(38.0))
+                                        .max_h(px(38.0))
+                                        .rounded(px(8.0))
+                                        .bg(hex(p.surface)),
                                 ),
                         )
                         .child(
@@ -118,7 +84,7 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                                 this.pick_piper_binary(window, cx);
                             })),
                         )
-                        .child(
+                        .child(if ready {
                             base_button(
                                 "piper-test-btn",
                                 if app.settings_modal.is_testing {
@@ -135,42 +101,36 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                                 b.on_click(cx.listener(|this, _, _, cx| {
                                     this.test_piper_engine(cx);
                                 }))
-                            }),
-                        ),
+                            })
+                        } else {
+                            let installing = app.piper_engine_install.is_some();
+                            base_button(
+                                "piper-install-btn",
+                                if installing {
+                                    "Instalando…"
+                                } else {
+                                    "Instalar"
+                                },
+                                Some(IconName::Download),
+                                installing,
+                                p,
+                            )
+                            .h(px(38.0))
+                            .when(!installing, |b| {
+                                b.on_click(cx.listener(|this, _, window, cx| {
+                                    this.install_piper_engine(window, cx);
+                                }))
+                            })
+                        }),
                 )
-                .when(!ready, |d| {
-                    let installing = app.piper_engine_install.is_some();
+                .when(!ready && app.piper_engine_install.is_none(), |d| {
                     d.child(
                         div()
-                            .flex()
-                            .flex_row()
-                            .items_center()
-                            .gap_3()
-                            .child(
-                                base_button(
-                                    "piper-install-btn",
-                                    if installing {
-                                        "Instalando…"
-                                    } else {
-                                        "Instalar Piper"
-                                    },
-                                    Some(IconName::Download),
-                                    installing,
-                                    p,
-                                )
-                                .h(px(36.0))
-                                .when(!installing, |b| {
-                                    b.on_click(cx.listener(|this, _, window, cx| {
-                                        this.install_piper_engine(window, cx);
-                                    }))
-                                }),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(12.5))
-                                    .text_color(hex(p.secondary_foreground))
-                                    .child(format!("Descarga de {PIPER_ENGINE_SIZE_MB} MB.")),
-                            ),
+                            .text_size(px(12.0))
+                            .text_color(hex(p.secondary_foreground))
+                            .child(format!(
+                                "Motor no detectado. Pulsa «Instalar» para descargar ({PIPER_ENGINE_SIZE_MB} MB)."
+                            )),
                     )
                 })
                 .when_some(app.piper_engine_install.as_ref(), |d, prog| {
@@ -206,13 +166,13 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                 }),
         )
         .when(
-            !app.piper_installed.is_empty() || !app.settings_modal.draft.piper_models_dir.is_empty(),
+            !app.piper_installed.is_empty() || !app.app_settings.piper_models_dir.is_empty(),
             |d| {
                 d.child(
                     div()
                         .flex()
                         .flex_col()
-                        .gap_2()
+                        .gap_1p5()
                         .child(
                             div()
                                 .flex()
@@ -250,9 +210,10 @@ pub fn render_piper_tab(app: &WinTtsApp, p: Palette, cx: &mut Context<WinTtsApp>
                                         .min_w_0()
                                         .child(
                                             Input::new(&app.settings_modal.piper_models_dir_input)
-                                                .rounded(px(10.0))
-                                                .bg(hex(p.surface))
-                                                .py_0p5(),
+                                                .min_h(px(38.0))
+                                                .max_h(px(38.0))
+                                                .rounded(px(8.0))
+                                                .bg(hex(p.surface)),
                                         ),
                                 )
                                 .child(

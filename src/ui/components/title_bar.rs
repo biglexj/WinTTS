@@ -30,6 +30,9 @@ pub fn render_title_bar(
         .flex()
         .flex_row()
         .items_center()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| {
+            gpui_kit::base::GlobalState::suppress_text_selection(cx);
+        })
         // Zona de arrastre aislada de los botones para que HTCAPTION no bloquee los clics.
         .child(
             div()

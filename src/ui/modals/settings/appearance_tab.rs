@@ -18,7 +18,7 @@ pub fn render_appearance_section(
     p: Palette,
     cx: &mut Context<WinTtsApp>,
 ) -> Div {
-    let draft_appearance = app.settings_modal.draft.appearance;
+    let appearance = app.app_settings.appearance;
 
     div()
         .w_full()
@@ -51,10 +51,10 @@ pub fn render_appearance_section(
                         .grid_cols(2)
                         .gap_2p5()
                         .children(THEMES.iter().enumerate().map(|(idx, theme)| {
-                            let selected = draft_appearance.theme == *theme;
+                            let selected = appearance.theme == *theme;
                             let preview_palette = crate::ui::theme::palette(
                                 *theme,
-                                draft_appearance.resolved_dark(app.system_dark),
+                                appearance.resolved_dark(app.system_dark),
                             );
                             let t = *theme;
                             div()
@@ -82,13 +82,10 @@ pub fn render_appearance_section(
                                 .justify_between()
                                 .gap_2()
                                 .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.settings_modal.draft.appearance.theme = t;
-                                    let next_p = this
-                                        .settings_modal
-                                        .draft
-                                        .appearance
-                                        .palette(this.system_dark);
+                                    this.app_settings.appearance.theme = t;
+                                    let next_p = this.app_settings.appearance.palette(this.system_dark);
                                     apply_theme(next_p, cx);
+                                    let _ = crate::platform::config::save_app_settings(&this.app_settings);
                                     cx.notify();
                                 }))
                                 .child(
@@ -161,7 +158,7 @@ pub fn render_appearance_section(
                         .grid_cols(3)
                         .gap_2()
                         .children(MODES.iter().enumerate().map(|(idx, (mode, ic))| {
-                            let selected = draft_appearance.mode == *mode;
+                            let selected = appearance.mode == *mode;
                             let m = *mode;
                             div()
                                 .id(("mode-opt", idx))
@@ -188,13 +185,10 @@ pub fn render_appearance_section(
                                 .justify_center()
                                 .gap_1p5()
                                 .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.settings_modal.draft.appearance.mode = m;
-                                    let next_p = this
-                                        .settings_modal
-                                        .draft
-                                        .appearance
-                                        .palette(this.system_dark);
+                                    this.app_settings.appearance.mode = m;
+                                    let next_p = this.app_settings.appearance.palette(this.system_dark);
                                     apply_theme(next_p, cx);
+                                    let _ = crate::platform::config::save_app_settings(&this.app_settings);
                                     cx.notify();
                                 }))
                                 .child(icon(

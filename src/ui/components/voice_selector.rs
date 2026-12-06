@@ -226,7 +226,9 @@ pub fn render_voice_dropdown_overlay(
         .id("voice-dropdown-backdrop")
         .absolute()
         .inset_0()
+        .occlude()
         .on_click(cx.listener(|this, _, _, cx| {
+            cx.stop_propagation();
             this.open_voice_dropdown = None;
             cx.notify();
         }))

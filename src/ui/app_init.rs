@@ -2,6 +2,7 @@ use crate::features::document::{self, DocumentStats};
 use crate::features::speech::SpeechSettings;
 use crate::platform::config;
 use crate::ui::app::{WinTtsApp, is_dark_appearance};
+use crate::ui::modals::settings::SettingsModalState;
 use crate::ui::theme::adapter::apply_theme;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{SliderEvent, SliderState};
@@ -34,6 +35,7 @@ pub fn load_initial_document() -> (String, Option<String>, String, bool, Documen
 pub fn build_controls_and_subscriptions(
     markdown: &str,
     speech_settings: &SpeechSettings,
+    settings_modal: &SettingsModalState,
     window: &mut Window,
     cx: &mut Context<WinTtsApp>,
 ) -> AppControls {
@@ -102,6 +104,47 @@ pub fn build_controls_and_subscriptions(
             cx.notify();
         }
     }));
+
+    subscriptions.push(cx.subscribe(
+        &settings_modal.prefix_input,
+        |this, entity, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                let next = entity.read(cx).value().to_string();
+                if next != this.app_settings.default_save_prefix {
+                    this.app_settings.default_save_prefix = next;
+                    let _ = config::save_app_settings(&this.app_settings);
+                }
+            }
+        },
+    ));
+
+    subscriptions.push(cx.subscribe(
+        &settings_modal.piper_binary_input,
+        |this, entity, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                let next = entity.read(cx).value().to_string();
+                if next != this.app_settings.piper_binary_path {
+                    this.app_settings.piper_binary_path = next;
+                    let _ = config::save_app_settings(&this.app_settings);
+                    this.refresh_voices_and_piper(cx);
+                }
+            }
+        },
+    ));
+
+    subscriptions.push(cx.subscribe(
+        &settings_modal.piper_models_dir_input,
+        |this, entity, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                let next = entity.read(cx).value().to_string();
+                if next != this.app_settings.piper_models_dir {
+                    this.app_settings.piper_models_dir = next;
+                    let _ = config::save_app_settings(&this.app_settings);
+                    this.refresh_voices_and_piper(cx);
+                }
+            }
+        },
+    ));
 
     subscriptions.push(cx.subscribe(&volume_slider, |this, _, ev: &SliderEvent, cx| {
         let val = match ev {

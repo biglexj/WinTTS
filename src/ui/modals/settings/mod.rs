@@ -7,7 +7,7 @@ pub mod voices_tab;
 use crate::features::speech::SystemVoice;
 use crate::platform::config::AppSettings;
 use crate::ui::app::WinTtsApp;
-use crate::ui::components::widgets::{base_button, icon, primary_button};
+use crate::ui::components::widgets::{base_button, icon};
 use crate::ui::theme::Palette;
 use crate::ui::theme::adapter::{hex, hexa};
 use gpui_kit::assets::IconName;
@@ -26,7 +26,6 @@ pub enum SettingsTab {
 pub struct SettingsModalState {
     pub is_open: bool,
     pub active_tab: SettingsTab,
-    pub draft: AppSettings,
     pub sample_rate_open: bool,
     pub prefix_input: Entity<InputState>,
     pub piper_binary_input: Entity<InputState>,
@@ -42,7 +41,6 @@ impl SettingsModalState {
         Self {
             is_open: false,
             active_tab: SettingsTab::Preferences,
-            draft: settings.clone(),
             sample_rate_open: false,
             prefix_input: cx.new(|cx| {
                 InputState::new(window, cx)
@@ -67,19 +65,24 @@ impl SettingsModalState {
     }
 
     pub fn sync_from(&mut self, settings: &AppSettings, window: &mut Window, cx: &mut App) {
-        self.draft = settings.clone();
         self.sample_rate_open = false;
         self.test_status = None;
         self.install_status = None;
-        self.prefix_input.update(cx, |input, cx| {
-            input.set_value(settings.default_save_prefix.clone(), window, cx)
-        });
-        self.piper_binary_input.update(cx, |input, cx| {
-            input.set_value(settings.piper_binary_path.clone(), window, cx)
-        });
-        self.piper_models_dir_input.update(cx, |input, cx| {
-            input.set_value(settings.piper_models_dir.clone(), window, cx)
-        });
+        if self.prefix_input.read(cx).value() != settings.default_save_prefix {
+            self.prefix_input.update(cx, |input, cx| {
+                input.set_value(settings.default_save_prefix.clone(), window, cx)
+            });
+        }
+        if self.piper_binary_input.read(cx).value() != settings.piper_binary_path {
+            self.piper_binary_input.update(cx, |input, cx| {
+                input.set_value(settings.piper_binary_path.clone(), window, cx)
+            });
+        }
+        if self.piper_models_dir_input.read(cx).value() != settings.piper_models_dir {
+            self.piper_models_dir_input.update(cx, |input, cx| {
+                input.set_value(settings.piper_models_dir.clone(), window, cx)
+            });
+        }
     }
 }
 
@@ -95,13 +98,28 @@ pub fn render_settings_modal(
         .id("settings-scrim")
         .absolute()
         .inset_0()
+        .occlude()
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .overflow_hidden()
+                .children(app.modal_backdrop.as_ref().cloned().map(|backdrop| {
+                    img(backdrop)
+                        .absolute()
+                        .inset_0()
+                        .size_full()
+                        .object_fit(ObjectFit::Cover)
+                }))
+                .child(div().absolute().inset_0().bg(hexa(p.background, 0.70))),
+        )
         .flex()
         .items_center()
         .justify_center()
         .p_5()
-        .bg(rgba(p.scrim))
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.close_settings(cx);
+        .on_click(cx.listener(|this, _, window, cx| {
+            cx.stop_propagation();
+            this.close_settings(Some(window), cx);
         }))
         .child(
             div()
@@ -117,12 +135,12 @@ pub fn render_settings_modal(
                 .overflow_hidden()
                 .flex()
                 .flex_col()
+                .occlude()
                 .on_click(|_, _, cx| cx.stop_propagation())
                 .child(
                     div()
                         .px_6()
                         .py_4()
-                        .bg(hex(p.surface_raised))
                         .border_b_1()
                         .border_color(hex(p.border_subtle))
                         .flex()
@@ -165,8 +183,8 @@ pub fn render_settings_modal(
                                 .justify_center()
                                 .cursor_pointer()
                                 .hover(move |s| s.bg(hex(p.surface_hover)))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.close_settings(cx);
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.close_settings(Some(window), cx);
                                 }))
                                 .child(icon(IconName::X, p.secondary_foreground, 16.0)),
                         ),
@@ -174,7 +192,6 @@ pub fn render_settings_modal(
                 .child(
                     div()
                         .px_6()
-                        .bg(hex(p.surface_raised))
                         .border_b_1()
                         .border_color(hex(p.border_subtle))
                         .flex()
@@ -208,7 +225,19 @@ pub fn render_settings_modal(
                             cx,
                         )),
                 )
-                .child(
+                .child(if active_tab == SettingsTab::Piper {
+                    div()
+                        .flex_1()
+                        .min_h_0()
+                        .w_full()
+                        .px_6()
+                        .py_4()
+                        .flex()
+                        .flex_col()
+                        .overflow_hidden()
+                        .child(piper_tab::render_piper_tab(app, p, cx))
+                        .into_any_element()
+                } else {
                     div()
                         .id("settings-body-scroll")
                         .flex()
@@ -216,7 +245,8 @@ pub fn render_settings_modal(
                         .flex_1()
                         .min_h_0()
                         .w_full()
-                        .p_6()
+                        .px_6()
+                        .py_5()
                         .overflow_y_scrollbar()
                         .child(match active_tab {
                             SettingsTab::Preferences => {
@@ -225,43 +255,33 @@ pub fn render_settings_modal(
                             SettingsTab::SystemVoices => {
                                 voices_tab::render_voices_tab(app, voices, p, cx).into_any_element()
                             }
-                            SettingsTab::Piper => {
-                                piper_tab::render_piper_tab(app, p, cx).into_any_element()
-                            }
-                        }),
-                )
+                            SettingsTab::Piper => div().into_any_element(),
+                        })
+                        .into_any_element()
+                })
                 .child(
                     div()
                         .px_6()
                         .py_3p5()
-                        .bg(hex(p.surface_raised))
                         .border_t_1()
                         .border_color(hex(p.border_subtle))
                         .flex()
                         .flex_row()
                         .items_center()
-                        .justify_end()
-                        .gap_2p5()
+                        .justify_between()
+                        .gap_3()
                         .child(
-                            base_button("settings-cancel", "Cancelar", None, false, p)
-                                .h(px(38.0))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.close_settings(cx);
-                                })),
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(hex(p.secondary_foreground))
+                                .child("Los cambios se aplican y guardan automáticamente."),
                         )
                         .child(
-                            primary_button(
-                                "settings-save",
-                                "Guardar",
-                                Some(IconName::Check),
-                                false,
-                                p,
-                            )
-                            .h(px(38.0))
-                            .text_size(px(13.5))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.save_settings_modal(cx);
-                            })),
+                            base_button("settings-close", "Cerrar", None, false, p)
+                                .h(px(36.0))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.close_settings(Some(window), cx);
+                                })),
                         ),
                 ),
         )

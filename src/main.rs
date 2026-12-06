@@ -2,6 +2,7 @@
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::*;
+use wintts_lib::platform::config;
 use wintts_lib::ui::app::{
     OpenDocument, PlayPauseAction, SaveDocument, SaveDocumentAs, StopAction, WinTtsApp,
 };
@@ -38,15 +39,26 @@ fn main() {
             })
             .detach();
 
-            let bounds = Bounds::centered(None, size(px(1120.0), px(760.0)), cx);
+            let (window_bounds, usar_medida_inicial) =
+                config::resolve_window_bounds(860.0, 620.0, cx);
+            let minimo = size(px(860.0), px(620.0));
+            let window_min_size = cx
+                .primary_display()
+                .map_or(minimo, |monitor| minimo.min(&monitor.visible_bounds().size));
             let options = WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(860.0), px(620.0))),
+                window_bounds: Some(window_bounds),
+                window_min_size: Some(window_min_size),
                 app_id: Some("com.biglexj.wintts".into()),
                 ..TitleBar::window_options()
             };
 
             if let Err(err) = gpui_kit::open_window(options, cx, move |window, cx| {
+                #[cfg(windows)]
+                if usar_medida_inicial {
+                    window.on_next_frame(|window, cx| {
+                        config::ajustar_marco_inicial(window, cx, 860.0, 620.0);
+                    });
+                }
                 cx.new(|cx| WinTtsApp::new(handle.clone(), window, cx))
             }) {
                 eprintln!("No se pudo abrir WinTTS: {err:#}");
